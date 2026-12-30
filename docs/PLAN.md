@@ -58,7 +58,19 @@ TinyASR engine: Rust static library (aarch64-linux-android) + small JNI bridge i
 - **Package and app size:** without bundled packs the APK stays small; packs download separately.
 - **Accuracy:** TinyASR is strong in many languages but trails Whisper in some English tests.
 
-## Decisions to confirm
+## Status (Updated)
 
-- App name and package ID (placeholder: `TinyASR Keyboard`, `org.tinyasr.keyboard`).
-- Whether the first release bundles the English pack inside the APK for a one-step install.
+All 6 phases are implemented under the confirmed app name **Lysan** (`org.lysan.keyboard`):
+- **Phase 1**: HeliBoard merged (`helium314.keyboard.*` package layout preserved), TinyASR source vendored in `native/tinyasr/`, bundled `en-ru-uk.tzf.gz` + `silero_vad.onnx.gz` + `tinypar.tpar.gz` in `app/src/main/assets/tinyasr/`, GitHub Actions nightly workflow added.
+- **Phase 2**: C JNI bridge (`tinyasr_jni.c`), dedicated single-thread `TinyAsrEngine`, SHA-256 `ModelManager`, Safe Mode crash sentinel, and `VoiceDebugScreen`.
+- **Phase 3**: Pinned mic key, `VoiceInputView` two-color live caption panel, `VoiceAudioRecorder`, punctuation pass, and `LatinIME` commit integration.
+- **Phase 4**: `TinyAsrRecognitionService`, `RecognizeSpeechActivity`, and `LanguageDetailsReceiver`.
+- **Phase 5**: Kõnele-compatible `UtteranceRewriter` (TSV + regex), `VoiceCommandProcessor`, `VoiceSettingsScreen`, and `VoiceRewritesScreen`.
+- **Phase 6**: Big-core pinning, idle memory unload, Safe Mode reset UI, language switching, and microphone permission step in `WelcomeWizard`.
+
+Note: Malay (`ms`) **is** now published upstream in `id-ms.tzf.gz` and included in `ModelCatalog`.
+
+## Decisions confirmed
+
+- App name and package ID: **Lysan**, `org.lysan.keyboard`.
+- First release bundles the English pack (`en-ru-uk.tzf.gz`, ~33.4 MB) + Silero VAD + `tinypar` with **zero `INTERNET` permission**; extra packs open in browser and import via SAF / `ACTION_VIEW`.

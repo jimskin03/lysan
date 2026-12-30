@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lysan — Offline Android Voice Keyboard (HeliBoard + TinyASR + Kõnele)</title>
+  <meta name="description" content="Open-source Android keyboard with 100% offline voice typing built in. Zero INTERNET permission, 75+ languages, nightly arm64-v8a APKs.">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <a class="brand" href="#top"><span class="brand-dot"></span>Lysan</a>
+    <nav class="nav-links">
+      <a href="#screenshots">Screenshots</a>
+      <a href="#features">Features</a>
+      <a href="#languages">Language Packs</a>
+      <a href="#commands">Voice Commands</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#build">Build</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" style="margin-left:auto" href="https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly">Download APK</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="container hero">
+    <div class="pill">● 100% Offline · Zero INTERNET Permission · Open Source GPL-3.0</div>
+    <h1>Lysan</h1>
+    <p class="lead">
+      An open-source Android keyboard with <strong>offline voice typing built in</strong>.
+      Combines <strong>HeliBoard</strong>, Telegram’s <strong>TinyASR</strong>, and <strong>Kõnele</strong> in one installable app.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly">⬇ Download Latest Nightly APK</a>
+      <a class="btn btn-ghost" href="https://github.com/jimskin03/tinyasr-keyboard">View Source on GitHub</a>
+      <a class="btn btn-ghost" href="./docs/GETTING_STARTED.md">Getting Started</a>
+    </div>
+    <img class="hero-banner" src="./screenshots/hero-overview.png" alt="Lysan overview showing keyboard mic key, two-color live voice panel, and offline language packs">
+    <div class="stats">
+      <div class="stat"><strong>0</strong><span>Network Permissions</span></div>
+      <div class="stat"><strong>75+</strong><span>Supported Languages</span></div>
+      <div class="stat"><strong>~33 MB</strong><span>INT4 Language Packs</span></div>
+      <div class="stat"><strong>02:00 UTC</strong><span>Nightly APK Builds</span></div>
+    </div>
+  </div>
+
+  <section id="screenshots">
+    <div class="container">
+      <h2>Screenshots</h2>
+      <p class="sub">Everything runs locally on your phone’s CPU — in Airplane Mode, with no account and no cloud speech servers.</p>
+      <div class="shots">
+        <div class="shot-card">
+          <img src="./screenshots/01-voice-panel.png" alt="In-keyboard voice panel with live two-color captions">
+          <h3>Live Two-Color Voice Panel</h3>
+          <p>Committed final words in crisp text, partial guesses in accent color.</p>
+        </div>
+        <div class="shot-card">
+          <img src="./screenshots/02-keyboard-mic.png" alt="QWERTY keyboard with pinned Mic button and language switcher">
+          <h3>Pinned Mic &amp; Quick Switch</h3>
+          <p>Tap Mic to dictate anywhere; long-press to switch installed languages.</p>
+        </div>
+        <div class="shot-card">
+          <img src="./screenshots/03-language-packs.png" alt="Offline TinyASR language pack manager">
+          <h3>Offline Language Packs</h3>
+          <p>Bundled EN/RU/UK + 38 official packs verified by SHA-256 on import.</p>
+        </div>
+        <div class="shot-card">
+          <img src="./screenshots/04-commands-and-dialog.png" alt="Kõnele TSV rewrite rules and system speech dialog">
+          <h3>Rewrites &amp; System Dialog</h3>
+          <p>Kõnele TSV/regex rules, voice commands &amp; <code>RECOGNIZE_SPEECH</code> UI.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="container">
+      <h2>Why One App Changes Everything</h2>
+      <p class="sub">Samsung Keyboard and Gboard restrict voice input to proprietary cloud services. Lysan puts the full keyboard, speech engine, and editing commands under one roof.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>HeliBoard Keyboard Base</h3>
+          <p>Customizable QWERTY and international layouts, themes, gesture typing, clipboard history, emoji palettes, one-handed/split/floating modes, and personal dictionaries.</p>
+        </div>
+        <div class="card">
+          <h3>TinyASR Native Rust Engine</h3>
+          <p>Quantized INT4 Zipformer compiled for <code>arm64-v8a</code> with 16 KB page alignment, Silero VAD, end-of-turn pause detection, full-context <code>beam=4</code> pass, and <code>tinypar</code> paragraphing.</p>
+        </div>
+        <div class="card">
+          <h3>Kõnele Voice UX</h3>
+          <p>In-keyboard live captions, spoken editing commands, regex-capable <code>.tsv</code> rewrite rules, and repeatable quick-edit keys right below the mic button.</p>
+        </div>
+        <div class="card">
+          <h3>Provably Zero Network</h3>
+          <p><code>android.permission.INTERNET</code> is absent from <code>AndroidManifest.xml</code> and verified automatically by <code>ManifestPrivacyTest</code> on every build.</p>
+        </div>
+        <div class="card">
+          <h3>System Speech Hooks</h3>
+          <p>Registers <code>TinyAsrRecognitionService</code>, <code>RecognizeSpeechActivity</code>, and <code>LanguageDetailsReceiver</code> so third-party apps can dictate offline too.</p>
+        </div>
+        <div class="card">
+          <h3>Performance &amp; Safe Mode</h3>
+          <p>Dedicated engine thread, big-core CPU affinity pinning, single model in RAM, 5-minute idle unload, and crash-sentinel Safe Mode recovery.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="languages">
+    <div class="container">
+      <h2>Language Packs (38 Packs · 75+ Languages)</h2>
+      <p class="sub">
+        <strong>English, Russian, and Ukrainian</strong> (<code>en-ru-uk.tzf.gz</code>) are bundled inside the APK so dictation works immediately.
+        For any other language (including <strong>Malay <code>ms</code></strong> in <code>id-ms.tzf.gz</code>), download the pack in your browser and import it from <strong>Settings → Voice typing</strong>.
+      </p>
+      <div class="search-bar">
+        <input id="packSearch" class="search-input" type="search" placeholder="Search language, pack name, or ISO code (e.g. Malay, Spanish, zh, ar)…">
+        <span id="packCount" class="pack-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Pack</th>
+              <th>Languages</th>
+              <th>Codes</th>
+              <th>Size</th>
+              <th>Download</th>
+            </tr>
+          </thead>
+          <tbody id="packRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="commands">
+    <div class="container">
+      <h2>Voice Commands &amp; TSV Rewrite Rules</h2>
+      <p class="sub">Trailing auto-punctuation is stripped before command matching, so <em>“New line.”</em> and <em>“Delete that!”</em> trigger reliably. Say <code>literal &lt;phrase&gt;</code> to type any command verbatim.</p>
+      <div class="grid-2">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Spoken Command</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td><code>new line</code> / <code>next line</code></td><td>Insert <code>\n</code></td></tr>
+              <tr><td><code>new paragraph</code> / <code>next paragraph</code></td><td>Insert <code>\n\n</code></td></tr>
+              <tr><td><code>delete that</code> / <code>scratch that</code> / <code>undo</code></td><td>Remove last dictated utterance</td></tr>
+              <tr><td><code>delete word</code> / <code>delete last word</code></td><td>Delete previous word</td></tr>
+              <tr><td><code>backspace</code></td><td>Press Backspace</td></tr>
+              <tr><td><code>clear all</code> / <code>delete everything</code></td><td>Clear entire field</td></tr>
+              <tr><td><code>select all</code> / <code>copy</code> / <code>cut</code> / <code>paste</code></td><td>Standard editor actions</td></tr>
+              <tr><td><code>press enter</code> / <code>send that</code> / <code>submit</code></td><td>Editor action or Enter</td></tr>
+              <tr><td><code>period</code> / <code>comma</code> / <code>question mark</code> / <code>exclamation mark</code></td><td>Insert punctuation directly</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Kõnele-Compatible TSV Format</h3>
+          <p style="margin-bottom:12px">Edit rules in <strong>Settings → Voice typing → Voice rewrite rules</strong> or tap any <code>.tsv</code> file in Android Files to import it.</p>
+          <pre><code># Utterance	Replacement
+smiley face	:)
+thumbs up	👍
+shrug emoji	¯\_(ツ)_/¯
+re:hashtag\s+(\w+)	#$1
+re:arrow\s+(\w+)	→ $1
+re:todo\s+(.+)	[ ] $1</code></pre>
+          <p style="margin-top:12px">See full docs: <a href="./docs/VOICE_COMMANDS.md">VOICE_COMMANDS.md</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="container">
+      <h2>Architecture &amp; Docs</h2>
+      <p class="sub">Keeps HeliBoard’s <code>helium314.keyboard.*</code> package layout intact for clean upstream merges while isolating all voice code in <code>helium314.keyboard.voice.*</code>.</p>
+      <div class="card" style="margin-bottom:18px">
+        <pre><code>HeliBoard keyboard (fork)
+  ├─ Pinned Mic key ──► VoiceInputView (Kõnele-style live panel)
+  │                        └─ AudioRecord 16 kHz mono ──► TinyAsrEngine (1 thread, big cores)
+  ├─ TinyAsrRecognitionService   (system RecognitionService)
+  ├─ RecognizeSpeechActivity     (RECOGNIZE_SPEECH / WEB_SEARCH dialog)
+  ├─ LanguageDetailsReceiver     (GET_LANGUAGE_DETAILS broadcast)
+  └─ ModelManager                (bundled EN/RU/UK + SAF import + SHA-256 verification)
+
+Native Layer: native/tinyasr (Rust INT4 Zipformer + Silero VAD + tinypar)
+              + app/src/main/jni/tinyasr_jni.c ──► libtinyasr_jni.so (arm64-v8a, 16 KB aligned)</code></pre>
+      </div>
+      <div class="grid-3">
+        <a class="card" href="./docs/GETTING_STARTED.md"><h3>Getting Started</h3><p>Install APKs, Welcome Wizard, privacy proof, system speech setup, and Safe Mode recovery.</p></a>
+        <a class="card" href="./docs/LANGUAGE_PACKS.md"><h3>Language Packs Guide</h3><p>All 38 official packs, SHA-256 hashes, browser download flow, and TZF header verification.</p></a>
+        <a class="card" href="./docs/ARCHITECTURE.md"><h3>Technical Architecture</h3><p>Rust/NDK build pipeline, threading invariants, CPU pinning, idle unload, and CI signing.</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="build">
+    <div class="container">
+      <h2>Build &amp; Nightly Automation</h2>
+      <p class="sub">GitHub Actions rebuilds <strong>Lysan</strong> every night at <strong>02:00 UTC</strong> and on every push to <code>main</code>, running unit + host-JNI transcription tests before publishing signed APKs to the <code>nightly</code> pre-release.</p>
+      <pre><code># Prerequisites: JDK 21, Rust stable + aarch64-linux-android, Android SDK 37, NDK 28.0.13004108
+./gradlew testRunTestsUnitTest
+./gradlew lintDebug assembleDebug assembleRelease
+
+# Outputs (arm64-v8a by default; pass -Pabis=arm64-v8a,x86_64 to include x86_64):
+#   app/build/outputs/apk/release/Lysan_0.1.0-release.apk
+#   app/build/outputs/apk/debug/Lysan_0.1.0-debug.apk</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-links">
+      <a href="https://github.com/jimskin03/tinyasr-keyboard">GitHub Repository</a>
+      <a href="https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly">Nightly Releases</a>
+      <a href="https://github.com/jimskin03/tinyasr-keyboard/actions">CI Workflows</a>
+      <a href="./docs/PLAN.md">Project Plan</a>
+    </div>
+    <p>Lysan is licensed under <strong>GPL-3.0</strong>, combining <a href="https://github.com/Helium314/HeliBoard">HeliBoard</a> (GPL-3.0), <a href="https://github.com/dkaraush/tinyasr">TinyASR</a> (Apache-2.0), and <a href="https://github.com/Kaljurand/K6nele">Kõnele</a> (Apache-2.0).</p>
+  </div>
+</footer>
+
+<script>
+const BASE = "https://github.com/dkaraush/tinyasr/raw/main/models/";
+const PACKS = [
+  { file: "en-ru-uk.tzf", name: "English, Russian, Ukrainian", langs: ["en","ru","uk"], mb: 33.4, bundled: true },
+  { file: "en-es-it-pt.tzf", name: "English, Spanish, Italian, Portuguese", langs: ["es","it","pt"], mb: 32.2 },
+  { file: "id-ms.tzf", name: "Indonesian, Malay", langs: ["id","ms"], mb: 31.3 },
+  { file: "fr-de.tzf", name: "French, German", langs: ["fr","de"], mb: 32.3 },
+  { file: "zh.tzf", name: "Chinese (Simplified, Traditional)", langs: ["zh-Hans","zh-Hant"], mb: 37.2 },
+  { file: "yue.tzf", name: "Cantonese", langs: ["yue"], mb: 37.9 },
+  { file: "ja.tzf", name: "Japanese (Standard, Hiragana, Katakana)", langs: ["ja","ja-Hira","ja-Kana"], mb: 37.0 },
+  { file: "ko.tzf", name: "Korean", langs: ["ko"], mb: 36.0 },
+  { file: "ar.tzf", name: "Arabic (Standard + 11 dialects)", langs: ["ar","ar-EG","ar-Levantine","ar-Gulf","ar-IQ","ar-MA","ar-DZ","ar-TN","ar-LY","ar-SD","ar-YE","ar-MR"], mb: 31.3 },
+  { file: "hi-mr-ur.tzf", name: "Hindi, Marathi, Urdu", langs: ["hi","hi-Deva","mr","mr-Deva","ur"], mb: 31.8 },
+  { file: "pl-cs-sk.tzf", name: "Polish, Czech, Slovak", langs: ["pl","cs","sk"], mb: 31.8 },
+  { file: "nl-sv-no-da-is-af.tzf", name: "Dutch, Swedish, Norwegian, Danish, Icelandic, Afrikaans", langs: ["nl","sv","no-Bokmål","no-Nynorsk","da","is","af"], mb: 36.5 },
+  { file: "tr-az.tzf", name: "Turkish, Azerbaijani", langs: ["tr","az"], mb: 31.3 },
+  { file: "vi.tzf", name: "Vietnamese", langs: ["vi"], mb: 35.1 },
+  { file: "th-lo.tzf", name: "Thai, Lao", langs: ["th","lo"], mb: 35.1 },
+  { file: "fa.tzf", name: "Persian", langs: ["fa"], mb: 35.8 },
+  { file: "en-fa.tzf", name: "English, Persian", langs: ["en","fa"], mb: 30.1 },
+  { file: "he.tzf", name: "Hebrew", langs: ["he"], mb: 36.1 },
+  { file: "uz.tzf", name: "Uzbek", langs: ["uz-Latn","uz-Latin-Russian","uz-Cyrl"], mb: 34.2 },
+  { file: "en-km.tzf", name: "Khmer", langs: ["km"], mb: 30.1 },
+  { file: "bg-sr-hr-bs-sl-mk.tzf", name: "Bulgarian, Serbian, Croatian, Bosnian, Slovenian, Macedonian", langs: ["bg","sr","sr_latn","hr","bs","sl","mk"], mb: 35.8 },
+  { file: "kk-ky.tzf", name: "Kazakh, Kyrgyz", langs: ["kk","ky"], mb: 36.0 },
+  { file: "my.tzf", name: "Burmese", langs: ["my"], mb: 34.2 },
+  { file: "gu-bn-pa-si-or-as.tzf", name: "Gujarati, Bengali, Punjabi, Sinhala, Odia, Assamese", langs: ["gu","bn","pa","si","or","as"], mb: 36.5 },
+  { file: "ta-te-kn-ml.tzf", name: "Tamil, Telugu, Kannada, Malayalam", langs: ["ta","te","kn","ml"], mb: 37.0 },
+  { file: "hu-fi-et.tzf", name: "Hungarian, Finnish, Estonian", langs: ["hu","fi","et"], mb: 36.2 },
+  { file: "ro-sq.tzf", name: "Romanian, Albanian", langs: ["ro","sq"], mb: 35.1 },
+  { file: "el.tzf", name: "Greek", langs: ["el"], mb: 34.2 },
+  { file: "ka-hy.tzf", name: "Georgian, Armenian", langs: ["ka","hy"], mb: 35.1 },
+  { file: "lt-lv.tzf", name: "Lithuanian, Latvian", langs: ["lt","lv"], mb: 35.1 },
+  { file: "ku.tzf", name: "Kurdish (Kurmanji, Sorani)", langs: ["ku-Kurmanji","ku-Sorani"], mb: 35.1 },
+  { file: "tt-ba.tzf", name: "Tatar, Bashkir", langs: ["tt","ba"], mb: 36.0 },
+  { file: "mn.tzf", name: "Mongolian", langs: ["mn"], mb: 35.0 },
+  { file: "tg.tzf", name: "Tajik", langs: ["tg"], mb: 35.0 },
+  { file: "tk.tzf", name: "Turkmen", langs: ["tk"], mb: 35.0 },
+  { file: "am.tzf", name: "Amharic", langs: ["am"], mb: 35.0 },
+  { file: "be.tzf", name: "Belarusian", langs: ["be"], mb: 35.1 },
+  { file: "bn.tzf", name: "Bengali", langs: ["bn"], mb: 34.2 }
+];
+const rows = document.getElementById("packRows");
+const count = document.getElementById("packCount");
+const search = document.getElementById("packSearch");
+
+function render(q = "") {
+  const term = q.trim().toLowerCase();
+  const filtered = PACKS.filter(p =>
+    !term || p.name.toLowerCase().includes(term) || p.file.toLowerCase().includes(term) ||
+    p.langs.some(l => l.toLowerCase().includes(term))
+  );
+  rows.innerHTML = filtered.map(p => `
+    <tr>
+      <td><code>${p.file}</code>${p.bundled ? '<span class="badge-bundled">Bundled</span>' : ''}</td>
+      <td>${p.name}</td>
+      <td>${p.langs.map(l => `<code>${l}</code>`).join(' ')}</td>
+      <td>${p.mb.toFixed(1)} MB</td>
+      <td><a href="${BASE}${p.file}.gz">${p.file}.gz</a></td>
+    </tr>
+  `).join("");
+  count.textContent = `${filtered.length} of ${PACKS.length} packs`;
+}
+search.addEventListener("input", e => render(e.target.value));
+render();
+</script>
+</body>
+</html>

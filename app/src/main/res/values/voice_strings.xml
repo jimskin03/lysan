@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="voice_recognition_service_label">Lysan Offline Speech</string>
+    <string name="voice_recognize_activity_label">Lysan Voice Input</string>
+    <string name="settings_screen_voice">Voice typing</string>
+    <string name="settings_screen_voice_summary">Offline TinyASR engine, language packs, and voice commands</string>
+    <string name="settings_screen_voice_rewrites">Voice rewrite rules</string>
+    <string name="settings_screen_voice_debug">Voice engine self-test</string>
+    <string name="voice_mic_permission_title">Microphone permission</string>
+    <string name="voice_mic_permission_body">Lysan processes speech 100% on your device with TinyASR and has no internet permission. Grant microphone access to enable voice typing.</string>
+    <string name="voice_mic_permission_grant">Grant microphone permission</string>
+    <string name="voice_mic_permission_granted">Microphone permission granted</string>
+    <string name="voice_skip">Skip</string>
+    <string name="voice_status_initializing">Loading offline engine…</string>
+    <string name="voice_status_listening">Listening… tap mic to finish</string>
+    <string name="voice_status_polishing">Polishing punctuation…</string>
+    <string name="voice_status_ready">Tap mic to speak</string>
+    <string name="voice_status_no_permission">Microphone access required for offline voice typing</string>
+    <string name="voice_back_to_keyboard">Keyboard</string>
+    <string name="voice_manage_packs">Manage language packs…</string>
+    <string name="voice_undo_last">Undo</string>
+    <string name="voice_space">Space</string>
+    <string name="voice_enter">Enter</string>
+    <string name="voice_cancel">Cancel</string>
+    <string name="voice_done">Done</string>
+    <string name="voice_safe_mode_title">Safe Mode Active</string>
+    <string name="voice_safe_mode_body">The previous native engine load did not complete. Auto-load is paused to prevent crashes. Tap Reset to try again.</string>
+    <string name="voice_safe_mode_reset">Reset Safe Mode</string>
+    <string name="voice_active_language">Active voice language</string>
+    <string name="voice_installed_packs">Installed language packs</string>
+    <string name="voice_available_packs">Download more language packs</string>
+    <string name="voice_import_pack">Import .tzf / .tzf.gz pack</string>
+    <string name="voice_builtin_enabled">Built-in offline voice typing</string>
+    <string name="voice_builtin_enabled_summary">Use TinyASR directly inside the keyboard instead of an external voice IME</string>
+    <string name="voice_auto_stop_on_pause">Auto-stop on pause</string>
+    <string name="voice_auto_stop_on_pause_summary">Finish the sentence automatically when TinyASR detects end-of-turn</string>
+    <string name="voice_enable_tinypar">Paragraph formatting</string>
+    <string name="voice_enable_tinypar_summary">Use the bundled tinypar model for line and paragraph breaks on long dictation</string>
+    <string name="voice_high_accuracy_beam">High-accuracy punctuation pass</string>
+    <string name="voice_high_accuracy_beam_summary">Use beam=4 full-context re-decode (disable for faster greedy beam=1)</string>
+    <string name="voice_pin_big_cores">Pin engine to big CPU cores</string>
+    <string name="voice_pin_big_cores_summary">Keep TinyASR inference threads on performance cores for faster transcription</string>
+    <string name="voice_auto_return_to_keyboard">Return to keyboard after dictation</string>
+    <string name="voice_auto_return_to_keyboard_summary">Switch back to letter keys automatically after finishing a sentence</string>
+    <string name="voice_commands_enabled">Voice editing commands</string>
+    <string name="voice_commands_enabled_summary">Enable spoken commands like \"new line\", \"delete that\", \"select all\", and \"paste\"</string>
+    <string name="voice_rewrites_summary">Kõnele-compatible TSV replacement and regex rules</string>
+    <string name="voice_debug_summary">Test bundled English clip, measure realtime speed, and inspect native status</string>
+</resources>
