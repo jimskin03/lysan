@@ -939,6 +939,10 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
     }
 
     private void onKeySwipe(final int code, final int x, final int y, final long eventTime) {
+        if (code == Constants.CODE_SPACE && mTouchpadHandler.isActive()) {
+            mTouchpadHandler.enableTouchpadMove(x, y, sListener);
+            return;
+        }
         final SettingsValues sv = Settings.getValues();
         final int fastTypingTimeout = 2 * sv.mKeyLongpressTimeout / 3;
         // we don't want keyswipes to start immediately if the user is fast-typing,
@@ -1104,9 +1108,10 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             sInKeySwipe = false;
 
             // Touchpad mode
+            final boolean wasTouchpadActive = mTouchpadHandler.isActive();
             mTouchpadHandler.disableTouchpadMode();
 
-            if (mInHorizontalSwipe || mInVerticalSwipe) {
+            if (wasTouchpadActive || mInHorizontalSwipe || mInVerticalSwipe) {
                 mInHorizontalSwipe = false;
                 mInVerticalSwipe = false;
                 sListener.onEndSpaceSwipe();
@@ -1170,6 +1175,12 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             sListener.onReleaseKey(popupKeyCode, false);
             return;
         }
+        if (code == Constants.CODE_SPACE && key.getPopupKeys() == null && !Settings.getValues().mSpaceForLangChange) {
+            mTouchpadHandler.activateImmediately(mLastX, mLastY, sListener);
+            mKeySwipeAllowed = true;
+            sInKeySwipe = true;
+            return;
+        }
         if (code == KeyCode.LANGUAGE_SWITCH
                 || (code == Constants.CODE_SPACE && key.getPopupKeys() == null && Settings.getValues().mSpaceForLangChange)
         ) {
@@ -1220,6 +1231,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
 
     private void onCancelEventInternal() {
         sTimerProxy.cancelKeyTimersOf(this);
+        if (mTouchpadHandler.isActive()) {
+            mTouchpadHandler.disableTouchpadMode();
+            mKeySwipeAllowed = false;
+            sInKeySwipe = false;
+        }
         setReleasedKeyGraphics(mCurrentKey, true);
         resetKeySelectionByDraggingFinger();
         dismissPopupKeysPanel();

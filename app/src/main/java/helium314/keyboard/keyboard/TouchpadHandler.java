@@ -40,14 +40,40 @@ public class TouchpadHandler {
         sTouchpadModeActive = active;
     }
 
+    public boolean isActive() {
+        return mInTouchpadMode;
+    }
+
+    public void activateImmediately(int x, int y, KeyboardActionListener listener) {
+        mListener = listener;
+        mInTouchpadMode = true;
+        sTouchpadModeActive = true;
+        mHasVibrated = true;
+        mTouchpadLastX = x;
+        mTouchpadLastY = y;
+        mTouchpadAccX = 0;
+        mTouchpadAccY = 0;
+        SettingsValues sv = Settings.getValues();
+        // Long-press timeout has already elapsed, so skip the internal debounce delay.
+        mTouchpadActivationTime = SystemClock.elapsedRealtime() - sv.mKeyLongpressTimeout;
+        if (mListener != null) {
+            mListener.onCustomRequest(KeyboardActionListener.CustomAction.TOUCHPAD_ON);
+            mListener.onCustomRequest(KeyboardActionListener.CustomAction.PERFORM_HAPTIC);
+        }
+    }
+
     public void disableTouchpadMode() {
         if (!mInTouchpadMode) return;
         stopEdgeScrolling();
         stopHapticRunnable();
         mInTouchpadMode = false;
         sTouchpadModeActive = false;
-        mListener.onCustomRequest(KeyboardActionListener.CustomAction.TOUCHPAD_OFF);
-        mListener = null;
+        mTouchpadAccX = 0;
+        mTouchpadAccY = 0;
+        if (mListener != null) {
+            mListener.onCustomRequest(KeyboardActionListener.CustomAction.TOUCHPAD_OFF);
+            mListener = null;
+        }
     }
 
     public void enableTouchpadMove(int x, int y, KeyboardActionListener listener) {
@@ -91,6 +117,10 @@ public class TouchpadHandler {
 
         mTouchpadLastX = x;
         mTouchpadLastY = y;
+
+        if (deltaX == 0 && deltaY == 0) {
+            return;
+        }
 
         if (Math.abs(deltaX) > Math.abs(deltaY)) {
             // Horizontal move, X only
