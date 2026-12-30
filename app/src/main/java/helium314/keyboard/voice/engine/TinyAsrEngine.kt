@@ -269,7 +269,7 @@ class TinyAsrEngine private constructor(context: Context) {
     fun unloadIfIdle() {
         engineExecutor.execute {
             if (activeSessionPtr == 0L) {
-                unloadModelOnThread()
+                unloadAllModelsOnThread()
             }
         }
     }
@@ -322,8 +322,8 @@ class TinyAsrEngine private constructor(context: Context) {
             else -> 2
         }
 
-        // Enforce single model in RAM at any time
-        unloadModelOnThread()
+        // Enforce single ASR model in RAM at any time; keep tinylid hot across pack switches
+        unloadAsrModelOnThread()
 
         val paraPath = if (useTinypar && modelManager.tinyparFile.isFile) {
             modelManager.tinyparFile.absolutePath
@@ -381,18 +381,22 @@ class TinyAsrEngine private constructor(context: Context) {
         lidPtr = TinyAsrNative.nativeLidLoad(modelManager.tinylidFile.absolutePath, vadPath, threads)
     }
 
-    private fun unloadModelOnThread() {
+    private fun unloadAsrModelOnThread() {
         closeSessionOnThread()
-        if (lidPtr != 0L) {
-            TinyAsrNative.nativeLidFree(lidPtr)
-            lidPtr = 0L
-        }
         if (modelsPtr != 0L) {
             TinyAsrNative.nativeFreeModels(modelsPtr)
             modelsPtr = 0L
             loadedPackFile = null
             loadedLanguages = emptyList()
             Log.i(TAG, "Unloaded TinyASR model from memory")
+        }
+    }
+
+    private fun unloadAllModelsOnThread() {
+        unloadAsrModelOnThread()
+        if (lidPtr != 0L) {
+            TinyAsrNative.nativeLidFree(lidPtr)
+            lidPtr = 0L
         }
     }
 

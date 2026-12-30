@@ -89,9 +89,9 @@ class RecognizeSpeechActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        promptText = intent?.getStringExtra(RecognizerIntent.EXTRA_PROMPT)
+        promptText = intent?.getStringExtra(RecognizerIntent.EXTRA_PROMPT)?.take(200)
         activeLang = intent?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE)
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() }?.take(32)
             ?: VoicePrefs.getLanguage(prefs())
         statusText = getString(R.string.voice_status_ready)
         needsPermission = !VoicePermissionActivity.hasMicPermission(this)
@@ -146,19 +146,26 @@ class RecognizeSpeechActivity : ComponentActivity() {
             activeLang = result.getOrDefault(activeLang)
             runOnUiThread { statusText = getString(R.string.voice_status_listening) }
 
+            var lastRms = -1f
             val ok = recorder.start(
                 onChunk = { pcm, count, rms ->
                     if (!listening.get()) return@start
-                    runOnUiThread { rmsLevel = (rms * 4f).coerceIn(0f, 1f) }
-                    val json = engine.pushAudio(pcm, 0, count)
-                    accumulator.applyRaw(json)
-                    val (c, p) = accumulator.fullPreview()
-                    runOnUiThread {
-                        committedText = c
-                        partialText = p
+                    val level = (rms * 4f).coerceIn(0f, 1f)
+                    if (kotlin.math.abs(level - lastRms) >= 0.005f) {
+                        lastRms = level
+                        runOnUiThread { rmsLevel = level }
                     }
-                    if (autoStop && accumulator.eouTriggered && accumulator.combinedText.isNotBlank()) {
-                        finishAndReturnResult()
+                    val json = engine.pushAudio(pcm, 0, count)
+                    val changed = accumulator.applyRaw(json)
+                    if (changed) {
+                        val (c, p) = accumulator.fullPreview()
+                        runOnUiThread {
+                            committedText = c
+                            partialText = p
+                        }
+                        if (autoStop && accumulator.eouTriggered && accumulator.combinedText.isNotBlank()) {
+                            finishAndReturnResult()
+                        }
                     }
                 },
                 onError = { err ->

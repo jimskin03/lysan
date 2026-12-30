@@ -54,4 +54,14 @@ class VoiceCommandAndRewriteTest {
         assertEquals("Hello", VoiceCommandProcessor.formatTextForCommit("Hello", ""))
         assertEquals("\n", VoiceCommandProcessor.formatTextForCommit("\n", "Hello", suppressLeadingSpace = true))
     }
+
+    @Test
+    fun utteranceRewriterCachesCompiledRulesForIdenticalTsv() {
+        val tsv = "re:foo\\s+(\\d+)\tbar-$1\nhello\thi"
+        val first = UtteranceRewriter.fromTsv(tsv)
+        val second = UtteranceRewriter.fromTsv(tsv)
+        val different = UtteranceRewriter.fromTsv("alpha\tbeta")
+        org.junit.Assert.assertSame(first, second)
+        org.junit.Assert.assertNotSame(first, different)
+    }
 }

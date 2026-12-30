@@ -49,7 +49,7 @@ class TinyAsrRecognitionService : RecognitionService() {
         accumulator.reset()
 
         val requestedLang = recognizerIntent?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE)
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() }?.take(32)
             ?: VoicePrefs.getLanguage(prefs())
         val wantPartials = recognizerIntent?.getBooleanExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false) ?: false
         val autoStop = VoicePrefs.isAutoStopOnPause(prefs())
@@ -70,28 +70,34 @@ class TinyAsrRecognitionService : RecognitionService() {
             }
 
             val speechStarted = AtomicBoolean(false)
+            var lastRmsDb = -1f
             val started = recorder.start(
                 onChunk = { pcm, count, rms ->
                     if (!active.get()) return@start
                     val rmsDb = (rms * 100f).coerceIn(0f, 10f)
-                    mainHandler.post { runCatching { listener.rmsChanged(rmsDb) } }
+                    if (kotlin.math.abs(rmsDb - lastRmsDb) >= 0.05f) {
+                        lastRmsDb = rmsDb
+                        mainHandler.post { runCatching { listener.rmsChanged(rmsDb) } }
+                    }
 
                     val rawJson = engine.pushAudio(pcm, 0, count)
-                    accumulator.applyRaw(rawJson)
-                    val combined = accumulator.combinedText
-                    if (combined.isNotBlank() && speechStarted.compareAndSet(false, true)) {
-                        mainHandler.post { runCatching { listener.beginningOfSpeech() } }
-                    }
-                    if (wantPartials && combined.isNotBlank()) {
-                        mainHandler.post {
-                            val b = Bundle().apply {
-                                putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(combined))
-                            }
-                            runCatching { listener.partialResults(b) }
+                    val changed = accumulator.applyRaw(rawJson)
+                    if (changed) {
+                        val combined = accumulator.combinedText
+                        if (combined.isNotBlank() && speechStarted.compareAndSet(false, true)) {
+                            mainHandler.post { runCatching { listener.beginningOfSpeech() } }
                         }
-                    }
-                    if (autoStop && accumulator.eouTriggered && combined.isNotBlank()) {
-                        finishInternal(listener)
+                        if (wantPartials && combined.isNotBlank()) {
+                            mainHandler.post {
+                                val b = Bundle().apply {
+                                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(combined))
+                                }
+                                runCatching { listener.partialResults(b) }
+                            }
+                        }
+                        if (autoStop && accumulator.eouTriggered && combined.isNotBlank()) {
+                            finishInternal(listener)
+                        }
                     }
                 },
                 onError = {

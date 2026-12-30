@@ -124,7 +124,7 @@ fun createAboutSettings(context: Context) = listOf(
             description = it.description,
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, "https://jimskin03.github.io/lysan/".toUri())
-                ctx.startActivity(intent)
+                runCatching { ctx.startActivity(intent) }
             },
             icon = R.drawable.ic_settings_about_wiki
         )
@@ -136,7 +136,7 @@ fun createAboutSettings(context: Context) = listOf(
             description = it.description,
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, "https://cryptgregresearch.org".toUri())
-                ctx.startActivity(intent)
+                runCatching { ctx.startActivity(intent) }
             },
             icon = R.drawable.ic_settings_about_community
         )
@@ -148,7 +148,7 @@ fun createAboutSettings(context: Context) = listOf(
             description = it.description,
             onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, "https://github.com/jimskin03/lysan".toUri())
-                ctx.startActivity(intent)
+                runCatching { ctx.startActivity(intent) }
             },
             icon = R.drawable.ic_settings_about_github
         )

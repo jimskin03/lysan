@@ -139,7 +139,7 @@ public class TouchpadHandler {
         // 0 -> 70px (Very Slow)
         // 50 -> 40px (Default)
         // 100 -> 10px (Very Fast)
-        int sensitivity = Settings.getInstance().getCurrent().mTouchpadSensitivity;
+        int sensitivity = sv.mTouchpadSensitivity;
         int moveThreshold = 70 - (int) (sensitivity * 0.6f);
 
         // Handle horizontal movement with accumulator
@@ -232,7 +232,7 @@ public class TouchpadHandler {
     }
 
     private long getBaseScrollDelay() {
-        int sensitivity = Settings.getInstance().getCurrent().mTouchpadSensitivity;
+        int sensitivity = Settings.getValues().mTouchpadSensitivity;
 
         // Calculates the base scroll delay based on user sensitivity (range: 0-100).
         // Maps sensitivity 0 to 300ms (slowest) and 100 to 50ms (fastest).

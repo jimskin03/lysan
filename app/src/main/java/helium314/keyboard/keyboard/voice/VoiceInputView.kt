@@ -298,6 +298,7 @@ class VoiceInputView @JvmOverloads constructor(
         val bufferedChunks = ArrayList<FloatArray>()
         var totalSamples = 0
         var nextLidIndex = 0
+        var lastProgress = -1
 
         workerExecutor.execute {
             val sessionResult = engine.startSession(requestedLang)
@@ -323,7 +324,10 @@ class VoiceInputView @JvmOverloads constructor(
                 onChunk = { pcm, count, rms ->
                     if (!sessionActive.get()) return@start
                     val progress = (rms * 350f).toInt().coerceIn(0, 100)
-                    mainHandler.post { levelBar.progress = progress }
+                    if (progress != lastProgress) {
+                        lastProgress = progress
+                        mainHandler.post { levelBar.progress = progress }
+                    }
 
                     if (canAutoDetect && totalSamples < maxLidSamples) {
                         val copy = pcm.copyOf(count)
@@ -332,7 +336,7 @@ class VoiceInputView @JvmOverloads constructor(
                     }
 
                     val rawJson = engine.pushAudio(pcm, 0, count)
-                    accumulator.applyRaw(rawJson)
+                    var changed = accumulator.applyRaw(rawJson)
 
                     if (canAutoDetect && nextLidIndex < lidSchedule.size && totalSamples >= lidSchedule[nextLidIndex].first) {
                         val threshold = lidSchedule[nextLidIndex].second
@@ -353,15 +357,18 @@ class VoiceInputView @JvmOverloads constructor(
                                 activeLang = resolvedLang
                                 accumulator.reset()
                                 for (ev in replayedEvents) accumulator.applyRaw(ev)
+                                changed = true
                                 mainHandler.post { updateLangChip() }
                             }
                         }
                     }
 
-                    val (committed, partial) = accumulator.fullPreview()
-                    mainHandler.post {
-                        if (sessionActive.get()) {
-                            renderCaptions(committed, partial)
+                    if (changed) {
+                        val (committed, partial) = accumulator.fullPreview()
+                        mainHandler.post {
+                            if (sessionActive.get()) {
+                                renderCaptions(committed, partial)
+                            }
                         }
                     }
 
@@ -561,6 +568,6 @@ class VoiceInputView @JvmOverloads constructor(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             putExtra(SettingsActivity.EXTRA_START_DESTINATION, SettingsDestination.VoiceTyping)
         }
-        context.startActivity(intent)
+        runCatching { context.startActivity(intent) }
     }
 }

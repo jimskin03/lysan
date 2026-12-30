@@ -180,19 +180,30 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                     }
                     name.endsWith(".tsv") || mime == "text/tab-separated-values" -> {
                         runCatching {
-                            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            helium314.keyboard.voice.model.ModelVerification.validateExternalUri(this@SettingsActivity, uri)
+                            contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                                val buf = CharArray(512 * 1024 + 1)
+                                val n = reader.read(buf)
+                                if (n > 512 * 1024) throw SecurityException("TSV file exceeds 512 KB limit")
+                                if (n > 0) String(buf, 0, n) else ""
+                            }
                         }.onSuccess { tsv ->
                             if (!tsv.isNullOrBlank()) {
                                 helium314.keyboard.voice.VoicePrefs.setRewriteTsv(prefs, tsv)
                                 val count = helium314.keyboard.voice.commands.UtteranceRewriter.fromTsv(tsv).rules.size
                                 android.widget.Toast.makeText(this@SettingsActivity, "Imported $count voice rewrite rule(s)", android.widget.Toast.LENGTH_LONG).show()
                             }
+                        }.onFailure { err ->
+                            android.widget.Toast.makeText(this@SettingsActivity, "TSV import failed: ${err.message}", android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
                     else -> {
-                        cachedDictionaryFile.delete()
-                        FileUtils.copyContentUriToNewFile(uri, this, cachedDictionaryFile)
-                        dictUriFlow.value = uri
+                        runCatching {
+                            helium314.keyboard.voice.model.ModelVerification.validateExternalUri(this@SettingsActivity, uri)
+                            cachedDictionaryFile.delete()
+                            FileUtils.copyContentUriToNewFile(uri, this, cachedDictionaryFile)
+                            dictUriFlow.value = uri
+                        }
                     }
                 }
             }

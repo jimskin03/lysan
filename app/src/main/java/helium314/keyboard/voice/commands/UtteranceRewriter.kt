@@ -47,7 +47,13 @@ class UtteranceRewriter(val rules: List<RewriteRule>) {
     }
 
     companion object {
+        @Volatile
+        private var cached: Pair<String, UtteranceRewriter>? = null
+
         fun fromTsv(tsv: String): UtteranceRewriter {
+            cached?.let { (cachedTsv, cachedRewriter) ->
+                if (cachedTsv == tsv) return cachedRewriter
+            }
             val parsed = mutableListOf<RewriteRule>()
             for (rawLine in tsv.lineSequence()) {
                 val line = rawLine.trimEnd('\r')
@@ -77,7 +83,7 @@ class UtteranceRewriter(val rules: List<RewriteRule>) {
                     parsed.add(RewriteRule(rawPattern, replacement, isRegex, compiled))
                 }
             }
-            return UtteranceRewriter(parsed)
+            return UtteranceRewriter(parsed).also { cached = tsv to it }
         }
 
         private fun unescapeReplacement(raw: String): String {

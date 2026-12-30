@@ -93,7 +93,7 @@ LOCAL_NDK_STL_VARIANT := c++_static
 LOCAL_LDFLAGS += -ldl
 
 # Avoid issues with reproducible builds, see https://gitlab.com/fdroid/rfp/-/issues/2662
-LOCAL_LDFLAGS += -Wl,--build-id=none
+LOCAL_LDFLAGS += -Wl,--build-id=none -Wl,-z,max-page-size=16384
 
 include $(BUILD_SHARED_LIBRARY)
 
@@ -120,7 +120,7 @@ LOCAL_MODULE := libtinyasr_jni
 LOCAL_SRC_FILES := tinyasr_jni.c
 LOCAL_C_INCLUDES := $(TINYASR_ROOT)/include
 LOCAL_STATIC_LIBRARIES := tinyasr_static
-LOCAL_CFLAGS := -O2 -Wall -Wextra
+LOCAL_CFLAGS := -O3 -DNDEBUG -Wall -Wextra -fvisibility=hidden -fstack-protector-strong
 LOCAL_LDFLAGS := -llog -lm -ldl -Wl,--build-id=none -Wl,-z,max-page-size=16384
 include $(BUILD_SHARED_LIBRARY)
 endif

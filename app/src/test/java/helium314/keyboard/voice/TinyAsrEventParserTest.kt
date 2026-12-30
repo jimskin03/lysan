@@ -46,5 +46,17 @@ class TinyAsrEventParserTest {
         )
         assertEquals("Hello world!", acc.committedText)
         assertEquals("Hello world!", acc.combinedText)
+        assertFalse(acc.applyRaw("[]"))
+        assertFalse(acc.applyRaw(""))
+        assertTrue(
+            acc.applyRaw(
+                """[{"type":"partial","open":[{"text":"next","start":0.8,"end":1.0}],"tail":[]}]"""
+            )
+        )
+        assertFalse(
+            acc.applyRaw(
+                """[{"type":"partial","open":[{"text":"next","start":0.8,"end":1.0}],"tail":[]}]"""
+            )
+        )
     }
 }

@@ -56,8 +56,8 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:name="helium314.keyboard.voice.service.TinyAsrRecognitionService"
             android:label="@string/voice_recognition_service_label"
             android:icon="@mipmap/ic_launcher"
-            android:exported="true"
-            tools:ignore="ExportedService">
+            android:permission="android.permission.BIND_RECOGNITION_SERVICE"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -104,7 +104,6 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/tab-separated-values" android:scheme="content" android:host="*" />
-                <data android:mimeType="text/tab-separated-values" android:scheme="file" android:host="*" />
             </intent-filter>
         </activity>
 
@@ -193,9 +192,7 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <queries>
         <!-- To detect other IMEs -->
         <intent>
-            <!-- changed to * as it's supposed to help with finding other keyboard apps, see https://github.com/HeliBorg/HeliBoard/issues/1340 -->
-            <!--<action android:name="android.view.InputMethod" />-->
-            <action android:name="*" />
+            <action android:name="android.view.InputMethod" />
         </intent>
 
         <!-- To detect names of installed apps -->

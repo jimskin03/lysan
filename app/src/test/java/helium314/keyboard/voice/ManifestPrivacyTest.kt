@@ -35,5 +35,20 @@ class ManifestPrivacyTest {
         assertTrue("TinyAsrRecognitionService must be declared", raw.contains("TinyAsrRecognitionService"))
         assertTrue("RecognizeSpeechActivity must be declared", raw.contains("RecognizeSpeechActivity"))
         assertTrue("LanguageDetailsReceiver must be declared", raw.contains("LanguageDetailsReceiver"))
+
+        // Play Store compliance & security checks
+        val services = doc.getElementsByTagName("service")
+        var recServiceProtected = false
+        for (i in 0 until services.length) {
+            val attrs = services.item(i).attributes
+            val name = attrs.getNamedItem("android:name")?.nodeValue.orEmpty()
+            if (name.endsWith("TinyAsrRecognitionService")) {
+                recServiceProtected =
+                    attrs.getNamedItem("android:permission")?.nodeValue == "android.permission.BIND_RECOGNITION_SERVICE"
+            }
+        }
+        assertTrue("TinyAsrRecognitionService must require BIND_RECOGNITION_SERVICE", recServiceProtected)
+        assertFalse("Exported manifest must not expose file:// scheme intent filter", raw.contains("""android:scheme="file""""))
+        assertFalse("Manifest <queries> must not use wildcard action *", raw.contains("""<action android:name="*" />"""))
     }
 }

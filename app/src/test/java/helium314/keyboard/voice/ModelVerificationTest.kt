@@ -74,4 +74,55 @@ class ModelVerificationTest {
         assertNotNull(msPack)
         assertEquals("id-ms.tzf", msPack!!.file)
     }
+
+    @Test
+    fun rejectsGzipDecompressionBombOverMaxBytes() {
+        val payload = ByteArray(10 * 1024) { 'A'.code.toByte() }.also {
+            "TZF7".toByteArray().copyInto(it, 0)
+        }
+        val gzBytes = ByteArrayOutputStream().apply {
+            GZIPOutputStream(this).use { it.write(payload) }
+        }.toByteArray()
+        val dest = File(tempFolder.root, "bomb.tzf")
+        var caught = false
+        try {
+            ModelVerification.extractAndVerifyPack(
+                rawStream = ByteArrayInputStream(gzBytes),
+                destFile = dest,
+                knownHashes = emptyMap(),
+                requireTzfMagic = true,
+                maxBytes = 1024L,
+            )
+        } catch (_: SecurityException) {
+            caught = true
+        }
+        assertTrue("Expected SecurityException for oversized gzip payload", caught)
+        assertFalse("Destination file must not exist after rejected bomb", dest.exists())
+        assertFalse("Temp file must be cleaned up after rejected bomb", File(tempFolder.root, "bomb.tzf.tmp").exists())
+    }
+
+    @Test
+    fun verificationStampCacheHitsAndDetectsTampering() {
+        val raw = "TZF7cache-test-payload-12345".toByteArray()
+        val expectedSha = sha256(raw)
+        val hashes = ModelVerification.parseKnownHashes("cached.tzf\t$expectedSha\t\n")
+        val dest = File(tempFolder.root, "cached.tzf")
+        ModelVerification.extractAndVerifyPack(ByteArrayInputStream(raw), dest, hashes)
+
+        assertTrue(ModelVerification.verifyFileBeforeLoad(dest, hashes))
+        assertTrue(ModelVerification.verifyFileBeforeLoad(dest, hashes))
+
+        // Tamper with content and update mtime/size so cache detects change
+        dest.writeBytes("TZF7tampered-payload-99999999".toByteArray())
+        dest.setLastModified(System.currentTimeMillis() + 5000L)
+        assertFalse(ModelVerification.verifyFileBeforeLoad(dest, hashes))
+    }
+
+    @Test
+    fun sanitizePackNameBlocksPathTraversal() {
+        assertEquals("evil.tzf", ModelVerification.sanitizePackName("../../evil"))
+        assertEquals("evil.tzf", ModelVerification.sanitizePackName("..\\..\\evil.tzf.gz"))
+        assertEquals("hidden.tzf", ModelVerification.sanitizePackName("...hidden.tzf"))
+        assertEquals("imported.tzf", ModelVerification.sanitizePackName("..."))
+    }
 }

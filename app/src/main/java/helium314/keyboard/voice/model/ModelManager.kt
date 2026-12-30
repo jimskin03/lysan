@@ -4,6 +4,7 @@ package helium314.keyboard.voice.model
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.system.Os
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -11,6 +12,7 @@ import java.io.FileOutputStream
 import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 
 data class KnownModelHash(
@@ -34,6 +36,81 @@ data class InstalledPack(
  * Pure file/hash utilities kept Context-free so they can be thoroughly unit-tested on the JVM.
  */
 object ModelVerification {
+    const val MAX_MODEL_UNCOMPRESSED_BYTES: Long = 256L * 1024L * 1024L
+    private val HEX_CHARS = "0123456789abcdef".toCharArray()
+
+    private data class FileStamp(
+        val length: Long,
+        val lastModified: Long,
+        val sha256: String,
+    )
+
+    private val stampCache = ConcurrentHashMap<String, FileStamp>()
+
+    fun invalidateCache(file: File) {
+        val key = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+        stampCache.remove(key)
+    }
+
+    private fun bytesToHex(bytes: ByteArray): String {
+        val chars = CharArray(bytes.size * 2)
+        for (i in bytes.indices) {
+            val v = bytes[i].toInt() and 0xFF
+            chars[i * 2] = HEX_CHARS[v ushr 4]
+            chars[i * 2 + 1] = HEX_CHARS[v and 0x0F]
+        }
+        return String(chars)
+    }
+
+    private fun isValidTzfMagic(header: ByteArray, length: Int): Boolean {
+        if (length < 4) return false
+        return header[0] == 'T'.code.toByte() &&
+            header[1] == 'Z'.code.toByte() &&
+            header[2] == 'F'.code.toByte() &&
+            header[3] in '1'.code.toByte()..'9'.code.toByte()
+    }
+
+    private fun isInsidePrivateDataDir(context: Context, candidatePath: String): Boolean {
+        val normalized = runCatching { File(candidatePath).canonicalPath }.getOrNull() ?: return false
+        val privateDirs = buildList {
+            context.applicationInfo?.dataDir?.takeIf { it.isNotBlank() }?.let { add(it) }
+            runCatching {
+                context.createDeviceProtectedStorageContext().applicationInfo?.dataDir
+            }.getOrNull()?.takeIf { it.isNotBlank() }?.let { add(it) }
+        }
+        return privateDirs.any { dir ->
+            val dirCanon = runCatching { File(dir).canonicalPath }.getOrDefault(dir)
+            normalized == dirCanon || normalized.startsWith("$dirCanon${File.separator}")
+        }
+    }
+
+    /**
+     * Validates that an external URI cannot target the app's private data directory via
+     * `file://` paths or `content://` symlinks.
+     */
+    fun validateExternalUri(context: Context, uri: Uri) {
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "content" && scheme != "file") {
+            throw SecurityException("Unsupported URI scheme: ${uri.scheme}")
+        }
+        if (scheme == "file") {
+            val path = uri.path ?: throw SecurityException("Missing path in file URI")
+            if (isInsidePrivateDataDir(context, path)) {
+                throw SecurityException("Access to app private storage is not allowed")
+            }
+            return
+        }
+        // For content:// URIs, inspect the resolved FD target if accessible to block symlink attacks.
+        val resolvedTarget = runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                runCatching { Os.readlink("/proc/self/fd/${pfd.fd}") }.getOrNull()
+            }
+        }.getOrNull()
+        if (resolvedTarget != null && resolvedTarget.startsWith("/") && isInsidePrivateDataDir(context, resolvedTarget)) {
+            throw SecurityException("Content URI resolves inside app private storage")
+        }
+    }
+
     fun parseKnownHashes(text: String): Map<String, KnownModelHash> {
         val result = linkedMapOf<String, KnownModelHash>()
         for (rawLine in text.lineSequence()) {
@@ -56,9 +133,8 @@ object ModelVerification {
         FileInputStream(file).use { input ->
             if (input.read(header) != 4) return false
         }
-        val magic = String(header, Charsets.US_ASCII)
-        // TinyASR supports TZF1 through TZF7
-        return magic.startsWith("TZF") && header[3] in '1'.code.toByte()..'9'.code.toByte()
+        // TinyASR supports TZF1 through TZF9
+        return isValidTzfMagic(header, 4)
     }
 
     fun sha256Hex(file: File): String {
@@ -71,7 +147,7 @@ object ModelVerification {
                 md.update(buf, 0, n)
             }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return bytesToHex(md.digest())
     }
 
     fun isGzipStream(input: BufferedInputStream): Boolean {
@@ -84,14 +160,15 @@ object ModelVerification {
 
     /**
      * Streams a raw `.tzf` or gzipped `.tzf.gz` input into `destFile` atomically via a `.tmp` file,
-     * validates the `TZF` magic header, verifies SHA-256 against `knownHashes` if listed,
-     * and writes `<destFile>.sha256`.
+     * enforces `maxBytes` against gzip bombs, validates the `TZF` magic header early,
+     * verifies SHA-256 against `knownHashes` if listed, and writes `<destFile>.sha256`.
      */
     fun extractAndVerifyPack(
         rawStream: InputStream,
         destFile: File,
         knownHashes: Map<String, KnownModelHash>,
         requireTzfMagic: Boolean = true,
+        maxBytes: Long = MAX_MODEL_UNCOMPRESSED_BYTES,
     ): String {
         destFile.parentFile?.mkdirs()
         val tmpFile = File(destFile.parentFile, "${destFile.name}.tmp")
@@ -99,23 +176,38 @@ object ModelVerification {
         try {
             val buffered = BufferedInputStream(rawStream, 64 * 1024)
             val dataStream: InputStream = if (isGzipStream(buffered)) GZIPInputStream(buffered) else buffered
+            val magicBuf = ByteArray(4)
+            var magicRead = 0
+            var totalWritten = 0L
             DigestInputStream(dataStream, md).use { digestIn ->
                 FileOutputStream(tmpFile).use { out ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
                         val n = digestIn.read(buf)
                         if (n <= 0) break
+                        totalWritten += n
+                        if (totalWritten > maxBytes) {
+                            throw SecurityException("Model file exceeds maximum allowed size ($maxBytes bytes)")
+                        }
+                        if (requireTzfMagic && magicRead < 4) {
+                            val toCopy = minOf(4 - magicRead, n)
+                            System.arraycopy(buf, 0, magicBuf, magicRead, toCopy)
+                            magicRead += toCopy
+                            if (magicRead == 4 && !isValidTzfMagic(magicBuf, 4)) {
+                                throw IllegalArgumentException("Invalid TinyASR model file (missing TZF header): ${destFile.name}")
+                            }
+                        }
                         out.write(buf, 0, n)
                     }
                     out.flush()
                 }
             }
 
-            if (requireTzfMagic && !hasValidTzfHeader(tmpFile)) {
+            if (requireTzfMagic && (magicRead < 4 || !isValidTzfMagic(magicBuf, magicRead) || !hasValidTzfHeader(tmpFile))) {
                 throw IllegalArgumentException("Invalid TinyASR model file (missing TZF header): ${destFile.name}")
             }
 
-            val actualSha = md.digest().joinToString("") { "%02x".format(it) }
+            val actualSha = bytesToHex(md.digest())
             val expected = knownHashes[destFile.name]
             if (expected != null && expected.uncompressedSha256.isNotEmpty() &&
                 !expected.uncompressedSha256.equals(actualSha, ignoreCase = true)
@@ -125,12 +217,15 @@ object ModelVerification {
                 )
             }
 
+            invalidateCache(destFile)
             if (destFile.exists()) destFile.delete()
             if (!tmpFile.renameTo(destFile)) {
                 tmpFile.copyTo(destFile, overwrite = true)
                 tmpFile.delete()
             }
             File(destFile.parentFile, "${destFile.name}.sha256").writeText(actualSha)
+            val key = runCatching { destFile.canonicalPath }.getOrDefault(destFile.absolutePath)
+            stampCache[key] = FileStamp(destFile.length(), destFile.lastModified(), actualSha)
             return actualSha
         } catch (t: Throwable) {
             tmpFile.delete()
@@ -139,9 +234,20 @@ object ModelVerification {
     }
 
     fun verifyFileBeforeLoad(file: File, knownHashes: Map<String, KnownModelHash>, requireTzfMagic: Boolean = true): Boolean {
-        if (!file.isFile || file.length() == 0L) return false
+        if (!file.isFile) return false
+        val len = file.length()
+        if (len == 0L) return false
         if (requireTzfMagic && !hasValidTzfHeader(file)) return false
-        val actualSha = sha256Hex(file)
+        val mtime = file.lastModified()
+        val key = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
+        val cached = stampCache[key]
+        val actualSha = if (cached != null && cached.length == len && cached.lastModified == mtime) {
+            cached.sha256
+        } else {
+            sha256Hex(file).also { computed ->
+                stampCache[key] = FileStamp(len, mtime, computed)
+            }
+        }
         val expected = knownHashes[file.name]
         if (expected != null && expected.uncompressedSha256.isNotEmpty()) {
             return expected.uncompressedSha256.equals(actualSha, ignoreCase = true)
@@ -154,6 +260,15 @@ object ModelVerification {
             }
         }
         return true
+    }
+
+    fun sanitizePackName(raw: String): String {
+        val base = raw.removeSuffix(".gz").substringAfterLast('/').substringAfterLast('\\')
+            .replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            .replace(Regex("\\.{2,}"), ".")
+            .trimStart('.', '_')
+        val safe = base.ifEmpty { "imported.tzf" }
+        return if (safe.endsWith(".tzf", ignoreCase = true)) safe else "$safe.tzf"
     }
 }
 
@@ -251,9 +366,10 @@ class ModelManager(private val context: Context) {
 
     @Synchronized
     fun importPack(uri: Uri): Result<InstalledPack> = runCatching {
+        ModelVerification.validateExternalUri(context, uri)
         ensureBundledAssetsExtracted().getOrThrow()
         val rawName = resolveDisplayName(uri) ?: "imported.tzf"
-        val cleanName = sanitizePackName(rawName)
+        val cleanName = ModelVerification.sanitizePackName(rawName)
         val destFile = File(modelsDir, cleanName)
         val stream = context.contentResolver.openInputStream(uri)
             ?: throw IllegalStateException("Could not open selected file")
@@ -265,8 +381,16 @@ class ModelManager(private val context: Context) {
 
     @Synchronized
     fun deletePack(fileName: String): Boolean {
+        val modelsCanon = modelsDir.canonicalFile
         val target = File(modelsDir, fileName)
-        File(modelsDir, "$fileName.sha256").delete()
+        if (target.canonicalFile.parentFile != modelsCanon) {
+            return false
+        }
+        ModelVerification.invalidateCache(target)
+        val sidecar = File(modelsDir, "$fileName.sha256")
+        if (sidecar.canonicalFile.parentFile == modelsCanon) {
+            sidecar.delete()
+        }
         return target.delete()
     }
 
@@ -280,11 +404,5 @@ class ModelManager(private val context: Context) {
             }
         }
         return uri.lastPathSegment?.substringAfterLast('/')
-    }
-
-    private fun sanitizePackName(raw: String): String {
-        val stripped = raw.removeSuffix(".gz").substringAfterLast('/')
-            .replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return if (stripped.endsWith(".tzf", ignoreCase = true)) stripped else "$stripped.tzf"
     }
 }

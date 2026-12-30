@@ -109,8 +109,8 @@ android {
 
     packaging {
         jniLibs {
-            // shrinks APK by 3 MB, zipped size unchanged
-            useLegacyPackaging = true
+            // Required for Android 15+ / Google Play 16 KB page-size alignment and direct mmap loading (faster cold start, no disk extraction)
+            useLegacyPackaging = false
         }
     }
 

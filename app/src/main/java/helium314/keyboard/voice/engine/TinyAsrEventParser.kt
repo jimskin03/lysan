@@ -32,14 +32,14 @@ object TinyAsrEventParser {
     }
 
     fun parseEvents(rawJson: String?): List<TinyAsrEvent> {
-        if (rawJson.isNullOrBlank()) return emptyList()
+        if (rawJson.isNullOrBlank() || rawJson == "[]") return emptyList()
         return runCatching {
             json.decodeFromString<List<TinyAsrEvent>>(rawJson)
         }.getOrDefault(emptyList())
     }
 
     fun parseWords(rawJson: String?): List<TinyAsrWord> {
-        if (rawJson.isNullOrBlank()) return emptyList()
+        if (rawJson.isNullOrBlank() || rawJson == "[]") return emptyList()
         return runCatching {
             json.decodeFromString<List<TinyAsrWord>>(rawJson)
         }.getOrDefault(emptyList())
@@ -52,9 +52,29 @@ object TinyAsrEventParser {
      */
     fun joinWords(words: List<TinyAsrWord>): String {
         if (words.isEmpty()) return ""
-        val sb = StringBuilder()
+        return joinTwoWordLists(words, emptyList())
+    }
+
+    /**
+     * Joins two word lists sequentially in a single pass without allocating a concatenated list.
+     */
+    fun joinTwoWordLists(first: List<TinyAsrWord>, second: List<TinyAsrWord>): String {
+        if (first.isEmpty() && second.isEmpty()) return ""
+        val sb = StringBuilder((first.size + second.size) * 6)
         var prevEndedWithNewline = true
-        for (word in words) {
+        for (i in first.indices) {
+            val word = first[i]
+            val token = word.text
+            if (token.isEmpty()) continue
+            val startsWithNewline = token.startsWith('\n')
+            if (sb.isNotEmpty() && !word.join && !prevEndedWithNewline && !startsWithNewline) {
+                sb.append(' ')
+            }
+            sb.append(token)
+            prevEndedWithNewline = token.endsWith('\n')
+        }
+        for (i in second.indices) {
+            val word = second[i]
             val token = word.text
             if (token.isEmpty()) continue
             val startsWithNewline = token.startsWith('\n')
@@ -76,6 +96,8 @@ class TranscriptAccumulator {
     private val committedWords = mutableListOf<TinyAsrWord>()
     private var openWords: List<TinyAsrWord> = emptyList()
     private var tailWords: List<TinyAsrWord> = emptyList()
+    private var cachedCommitted: String? = ""
+    private var cachedPartial: String? = ""
 
     var eouTriggered: Boolean = false
         private set
@@ -83,10 +105,10 @@ class TranscriptAccumulator {
         private set
 
     val committedText: String
-        get() = TinyAsrEventParser.joinWords(committedWords)
+        get() = cachedCommitted ?: TinyAsrEventParser.joinWords(committedWords).also { cachedCommitted = it }
 
     val partialText: String
-        get() = TinyAsrEventParser.joinWords(openWords + tailWords)
+        get() = cachedPartial ?: TinyAsrEventParser.joinTwoWordLists(openWords, tailWords).also { cachedPartial = it }
 
     val combinedText: String
         get() {
@@ -100,42 +122,66 @@ class TranscriptAccumulator {
             }
         }
 
-    fun applyRaw(rawJson: String?) {
-        apply(TinyAsrEventParser.parseEvents(rawJson))
+    fun applyRaw(rawJson: String?): Boolean {
+        val events = TinyAsrEventParser.parseEvents(rawJson)
+        if (events.isEmpty()) return false
+        return apply(events)
     }
 
-    fun apply(events: List<TinyAsrEvent>) {
+    fun apply(events: List<TinyAsrEvent>): Boolean {
+        if (events.isEmpty()) return false
+        var changed = false
         for (ev in events) {
             when (ev.type) {
                 "commit" -> {
-                    committedWords.addAll(ev.words)
-                    openWords = emptyList()
-                    tailWords = emptyList()
+                    if (ev.words.isNotEmpty() || openWords.isNotEmpty() || tailWords.isNotEmpty()) {
+                        if (ev.words.isNotEmpty()) {
+                            committedWords.addAll(ev.words)
+                            cachedCommitted = null
+                        }
+                        if (openWords.isNotEmpty() || tailWords.isNotEmpty()) {
+                            openWords = emptyList()
+                            tailWords = emptyList()
+                            cachedPartial = ""
+                        }
+                        changed = true
+                    }
                 }
                 "replace" -> {
                     committedWords.clear()
                     committedWords.addAll(ev.words)
+                    cachedCommitted = if (ev.words.isEmpty()) "" else null
                     openWords = emptyList()
                     tailWords = emptyList()
+                    cachedPartial = ""
+                    changed = true
                 }
                 "partial" -> {
-                    openWords = ev.open
-                    tailWords = ev.tail
+                    if (openWords != ev.open || tailWords != ev.tail) {
+                        openWords = ev.open
+                        tailWords = ev.tail
+                        cachedPartial = if (ev.open.isEmpty() && ev.tail.isEmpty()) "" else null
+                        changed = true
+                    }
                 }
                 "eou" -> {
                     lastEouProbability = ev.p
-                    if (ev.p > 0.5f) {
+                    if (ev.p > 0.5f && !eouTriggered) {
                         eouTriggered = true
+                        changed = true
                     }
                 }
             }
         }
+        return changed
     }
 
     fun reset() {
         committedWords.clear()
         openWords = emptyList()
         tailWords = emptyList()
+        cachedCommitted = ""
+        cachedPartial = ""
         eouTriggered = false
         lastEouProbability = 0f
     }

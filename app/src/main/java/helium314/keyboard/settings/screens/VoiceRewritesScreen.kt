@@ -50,7 +50,13 @@ fun VoiceRewritesScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
-            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            helium314.keyboard.voice.model.ModelVerification.validateExternalUri(ctx, uri)
+            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                val buf = CharArray(512 * 1024 + 1)
+                val n = reader.read(buf)
+                if (n > 512 * 1024) throw SecurityException("TSV file exceeds 512 KB limit")
+                if (n > 0) String(buf, 0, n) else ""
+            }
         }.onSuccess { imported ->
             if (imported != null) {
                 tsvText = imported

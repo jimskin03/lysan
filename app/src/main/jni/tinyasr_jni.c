@@ -356,15 +356,28 @@ Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeSessionPush(
     if (offset >= arr_len || length > arr_len - offset) {
         return (*env)->NewStringUTF(env, "[]");
     }
-
-    float *buf = (float *)malloc((size_t)length * sizeof(float));
-    if (buf == NULL) {
+    if ((size_t)length > SIZE_MAX / sizeof(float)) {
         return (*env)->NewStringUTF(env, "[]");
     }
+
+    float stack_buf[4096];
+    float *heap_buf = NULL;
+    float *buf = stack_buf;
+    if (length > 4096) {
+        heap_buf = (float *)malloc((size_t)length * sizeof(float));
+        if (heap_buf == NULL) {
+            return (*env)->NewStringUTF(env, "[]");
+        }
+        buf = heap_buf;
+    }
     (*env)->GetFloatArrayRegion(env, pcm, offset, length, buf);
+    if ((*env)->ExceptionCheck(env)) {
+        free(heap_buf);
+        return (*env)->NewStringUTF(env, "[]");
+    }
     tinyasr_session *s = (tinyasr_session *)(intptr_t)session_ptr;
     const char *json = tinyasr_session_push(s, buf, (size_t)length);
-    free(buf);
+    free(heap_buf);
     return (*env)->NewStringUTF(env, json ? json : "[]");
 }
 
@@ -541,11 +554,15 @@ Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeLidDetect(
     if (lid_ptr == 0L || pcm == NULL || length <= 0) return NULL;
     jsize arr_len = (*env)->GetArrayLength(env, pcm);
     if (length > arr_len) length = arr_len;
-    if (length <= 0) return NULL;
+    if (length <= 0 || (size_t)length > SIZE_MAX / sizeof(float)) return NULL;
 
     float *buf = (float *)malloc((size_t)length * sizeof(float));
     if (buf == NULL) return NULL;
     (*env)->GetFloatArrayRegion(env, pcm, 0, length, buf);
+    if ((*env)->ExceptionCheck(env)) {
+        free(buf);
+        return NULL;
+    }
 
     const char *c_cand = (candidates != NULL) ? (*env)->GetStringUTFChars(env, candidates, NULL) : NULL;
     char lang_out[64];
