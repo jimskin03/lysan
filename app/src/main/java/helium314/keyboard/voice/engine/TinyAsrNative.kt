@@ -94,4 +94,24 @@ object TinyAsrNative {
         beam: Int,
         errOut: Array<String?>,
     ): String
+
+    // Spoken language identification (tinylid)
+    @JvmStatic
+    external fun nativeLidLoad(
+        modelPath: String,
+        vadPath: String?,
+        threads: Int,
+    ): Long
+
+    @JvmStatic
+    external fun nativeLidFree(lidPtr: Long)
+
+    @JvmStatic
+    external fun nativeLidDetect(
+        lidPtr: Long,
+        pcm: FloatArray,
+        length: Int,
+        candidates: String?,
+        probOut: FloatArray?,
+    ): String?
 }

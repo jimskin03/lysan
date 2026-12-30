@@ -85,6 +85,7 @@ class TinyAsrEngine private constructor(context: Context) {
     private var idleUnloadFuture: ScheduledFuture<*>? = null
 
     private var modelsPtr: Long = 0L
+    private var lidPtr: Long = 0L
     private var loadedPackFile: File? = null
     private var loadedWithTinypar: Boolean = false
     private var loadedLanguages: List<String> = emptyList()
@@ -175,6 +176,55 @@ class TinyAsrEngine private constructor(context: Context) {
         runOnEngineThread {
             closeSessionOnThread()
             scheduleIdleUnload()
+        }
+    }
+
+    /**
+     * Runs `tinylid` (with Silero VAD filtering) over up to 30 s of 16 kHz mono float audio
+     * to pick the best language among `candidates`. Returns `(langCode, probability)` or `null`.
+     */
+    fun detectLanguage(pcm: FloatArray, candidates: List<String>): Pair<String, Float>? {
+        if (pcm.isEmpty() || candidates.isEmpty()) return null
+        return runOnEngineThread {
+            ensureLidOnThread()
+            val ptr = lidPtr
+            if (ptr == 0L) return@runOnEngineThread null
+            val probOut = FloatArray(1)
+            val candCsv = candidates.joinToString(",")
+            val detected = TinyAsrNative.nativeLidDetect(ptr, pcm, pcm.size, candCsv, probOut)
+            if (detected.isNullOrBlank()) null else detected to probOut[0]
+        }.getOrNull()
+    }
+
+    /**
+     * Drops the active session, switches to `requestedLang` (loading its `.tzf` pack if needed),
+     * creates a new session, and replays all buffered audio chunks.
+     * Returns `(resolvedLang, allEventsJsonList)`.
+     */
+    fun replaySession(
+        requestedLang: String,
+        chunks: List<FloatArray>,
+        beam: Int = VoicePrefs.getBeamWidth(appContext.prefs()),
+    ): Result<Pair<String, List<String>>> {
+        cancelIdleUnload()
+        return runOnEngineThread {
+            closeSessionOnThread()
+            val resolvedLang = ensureModelOnThread(requestedLang).getOrThrow()
+            val errOut = arrayOfNulls<String>(1)
+            val ptr = TinyAsrNative.nativeSessionNew(modelsPtr, resolvedLang, beam, false, errOut)
+            if (ptr == 0L) {
+                val msg = errOut[0] ?: "Failed to start TinyASR replay session for '$resolvedLang'"
+                lastError = msg
+                throw IllegalStateException(msg)
+            }
+            activeSessionPtr = ptr
+            val events = ArrayList<String>(chunks.size)
+            for (chunk in chunks) {
+                if (chunk.isNotEmpty()) {
+                    events.add(TinyAsrNative.nativeSessionPush(ptr, chunk, 0, chunk.size))
+                }
+            }
+            resolvedLang to events
         }
     }
 
@@ -317,8 +367,26 @@ class TinyAsrEngine private constructor(context: Context) {
         }
     }
 
+    private fun ensureLidOnThread() {
+        if (lidPtr != 0L) return
+        if (!modelManager.tinylidFile.isFile) {
+            modelManager.ensureBundledAssetsExtracted()
+        }
+        if (!modelManager.tinylidFile.isFile || !modelManager.verifyPackBeforeLoad(modelManager.tinylidFile)) {
+            return
+        }
+        if (!TinyAsrNative.ensureLoaded()) return
+        val vadPath = modelManager.vadFile.takeIf { it.isFile }?.absolutePath
+        val threads = if (bigCoreCount > 0) bigCoreCount.coerceIn(1, 4) else 2
+        lidPtr = TinyAsrNative.nativeLidLoad(modelManager.tinylidFile.absolutePath, vadPath, threads)
+    }
+
     private fun unloadModelOnThread() {
         closeSessionOnThread()
+        if (lidPtr != 0L) {
+            TinyAsrNative.nativeLidFree(lidPtr)
+            lidPtr = 0L
+        }
         if (modelsPtr != 0L) {
             TinyAsrNative.nativeFreeModels(modelsPtr)
             modelsPtr = 0L

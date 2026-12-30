@@ -40,7 +40,7 @@ Combining **[HeliBoard](https://github.com/Helium314/HeliBoard)** + **[TinyASR](
 ## Core Features
 
 - **Full HeliBoard keyboard:** Customizable layouts, themes, gestures, clipboard history, emoji palettes, one-handed/split/floating modes, and personal dictionaries.
-- **Built-in TinyASR engine:** Quantized INT4 Zipformer compiled from Rust for `arm64-v8a` with 16 KB page-size alignment, streaming partial hypotheses, end-of-turn detection (`eou`), full-context `beam=4` punctuation pass, and `tinypar` paragraph breaks.
+- **Built-in TinyASR engine:** Quantized INT4 Zipformer compiled from Rust for `arm64-v8a` with 16 KB page-size alignment, streaming partial hypotheses, end-of-turn detection (`eou`), full-context `beam=4` punctuation pass, `tinypar` paragraph breaks, and **`tinylid` auto-language detection + live session replay**.
 - **Kõnele-style voice UX:** Two-color live captions inside the keyboard, inline language picker, repeatable quick-edit buttons (`Backspace`, `Undo`, `Space`, `Enter`), spoken editing commands, and regex-capable `.tsv` rewrite rules.
 - **System speech interfaces:** Registers `TinyAsrRecognitionService` (`android.speech.RecognitionService`), `RecognizeSpeechActivity` (`RECOGNIZE_SPEECH` & `WEB_SEARCH`), and `LanguageDetailsReceiver` (`GET_LANGUAGE_DETAILS`) so other apps' mic buttons use TinyASR offline too.
 - **Performance & crash safety:** Single dedicated engine thread (`tinyasr-engine`), big-core CPU affinity pinning (`sched_setaffinity`), one model held in RAM at a time, 5-minute idle unload + `onTrimMemory` hook, and crash-sentinel Safe Mode recovery.

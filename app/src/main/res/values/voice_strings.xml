@@ -35,6 +35,8 @@
     <string name="voice_builtin_enabled_summary">Use TinyASR directly inside the keyboard instead of an external voice IME</string>
     <string name="voice_auto_stop_on_pause">Auto-stop on pause</string>
     <string name="voice_auto_stop_on_pause_summary">Finish the sentence automatically when TinyASR detects end-of-turn</string>
+    <string name="voice_auto_detect_language">Auto-detect language (tinylid)</string>
+    <string name="voice_auto_detect_language_summary">Automatically detect and switch between your installed languages while speaking</string>
     <string name="voice_enable_tinypar">Paragraph formatting</string>
     <string name="voice_enable_tinypar_summary">Use the bundled tinypar model for line and paragraph breaks on long dictation</string>
     <string name="voice_high_accuracy_beam">High-accuracy punctuation pass</string>

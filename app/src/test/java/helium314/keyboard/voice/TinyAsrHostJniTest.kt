@@ -94,5 +94,22 @@ class TinyAsrHostJniTest {
         } finally {
             TinyAsrNative.nativeFreeModels(modelsPtr)
         }
+
+        // Spoken language ID (tinylid) test
+        val lidFile = File(tempFolder.root, "tinylid.bin")
+        File(assets, "tinylid.bin.gz").inputStream().use {
+            ModelVerification.extractAndVerifyPack(it, lidFile, hashes, requireTzfMagic = false)
+        }
+        val lidPtr = TinyAsrNative.nativeLidLoad(lidFile.absolutePath, vadFile.absolutePath, 2)
+        assertTrue("nativeLidLoad failed", lidPtr != 0L)
+        try {
+            val wav = File(assets, "sample_en.wav").inputStream().use { WavDecoder.decode(it) }
+            val probOut = FloatArray(1)
+            val detected = TinyAsrNative.nativeLidDetect(lidPtr, wav.pcm, wav.pcm.size, "en,ru,uk", probOut)
+            assertEquals("en", detected)
+            assertTrue("Expected high confidence for 'en', got ${probOut[0]}", probOut[0] > 0.5f)
+        } finally {
+            TinyAsrNative.nativeLidFree(lidPtr)
+        }
     }
 }

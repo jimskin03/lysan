@@ -82,6 +82,7 @@ fun VoiceSettingsScreen(
 
     var builtinEnabled by remember { mutableStateOf(prefs.getBoolean(VoicePrefs.PREF_VOICE_BUILTIN_ENABLED, VoicePrefs.DEFAULT_VOICE_BUILTIN_ENABLED)) }
     var autoStop by remember { mutableStateOf(VoicePrefs.isAutoStopOnPause(prefs)) }
+    var autoDetectLang by remember { mutableStateOf(VoicePrefs.isAutoDetectLanguage(prefs)) }
     var enableTinypar by remember { mutableStateOf(VoicePrefs.isTinyparEnabled(prefs)) }
     var highAccuracyBeam by remember { mutableStateOf(prefs.getBoolean(VoicePrefs.PREF_VOICE_HIGH_ACCURACY_BEAM, VoicePrefs.DEFAULT_VOICE_HIGH_ACCURACY_BEAM)) }
     var pinBigCores by remember { mutableStateOf(VoicePrefs.isPinBigCores(prefs)) }
@@ -180,6 +181,15 @@ fun VoiceSettingsScreen(
                     onCheckedChange = {
                         autoStop = it
                         prefs.edit { putBoolean(VoicePrefs.PREF_VOICE_AUTO_STOP_ON_PAUSE, it) }
+                    },
+                )
+                VoiceSwitchRow(
+                    title = stringResource(R.string.voice_auto_detect_language),
+                    summary = stringResource(R.string.voice_auto_detect_language_summary),
+                    checked = autoDetectLang,
+                    onCheckedChange = {
+                        autoDetectLang = it
+                        prefs.edit { putBoolean(VoicePrefs.PREF_VOICE_AUTO_DETECT_LANGUAGE, it) }
                     },
                 )
                 VoiceSwitchRow(

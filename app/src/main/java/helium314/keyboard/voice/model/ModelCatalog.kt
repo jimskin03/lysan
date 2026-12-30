@@ -11,6 +11,7 @@ object ModelCatalog {
     const val BASE_DOWNLOAD_URL = "https://github.com/dkaraush/tinyasr/raw/main/models/"
     const val VAD_FILE = "silero_vad.onnx"
     const val TINYPAR_FILE = "tinypar.tpar"
+    const val TINYLID_FILE = "tinylid.bin"
     const val DEFAULT_PACK_FILE = "en-ru-uk.tzf"
 
     data class PackInfo(

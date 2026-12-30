@@ -165,6 +165,7 @@ class ModelManager(private val context: Context) {
     val modelsDir: File = File(rootDir, "models")
     val vadFile: File = File(rootDir, ModelCatalog.VAD_FILE)
     val tinyparFile: File = File(rootDir, ModelCatalog.TINYPAR_FILE)
+    val tinylidFile: File = File(rootDir, ModelCatalog.TINYLID_FILE)
     val defaultPackFile: File = File(modelsDir, ModelCatalog.DEFAULT_PACK_FILE)
 
     val knownHashes: Map<String, KnownModelHash> by lazy {
@@ -181,6 +182,7 @@ class ModelManager(private val context: Context) {
         modelsDir.mkdirs()
         extractBundledIfNeeded("tinyasr/${ModelCatalog.VAD_FILE}", vadFile, requireTzfMagic = false)
         extractBundledIfNeeded("tinyasr/${ModelCatalog.TINYPAR_FILE}", tinyparFile, requireTzfMagic = false)
+        extractBundledIfNeeded("tinyasr/${ModelCatalog.TINYLID_FILE}", tinylidFile, requireTzfMagic = false)
         extractBundledIfNeeded("tinyasr/${ModelCatalog.DEFAULT_PACK_FILE}", defaultPackFile, requireTzfMagic = true)
     }
 

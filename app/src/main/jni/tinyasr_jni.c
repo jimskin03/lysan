@@ -31,6 +31,39 @@
 #endif
 
 #include "tinyasr.h"
+#include "tinylid.h"
+
+static uint8_t *read_entire_file(const char *path, size_t *out_len) {
+    if (path == NULL || path[0] == '\0') return NULL;
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) return NULL;
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return NULL;
+    }
+    long sz = ftell(f);
+    if (sz <= 0 || sz > 128L * 1024L * 1024L) {
+        fclose(f);
+        return NULL;
+    }
+    if (fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return NULL;
+    }
+    uint8_t *buf = (uint8_t *)malloc((size_t)sz);
+    if (buf == NULL) {
+        fclose(f);
+        return NULL;
+    }
+    size_t got = fread(buf, 1, (size_t)sz, f);
+    fclose(f);
+    if (got != (size_t)sz) {
+        free(buf);
+        return NULL;
+    }
+    *out_len = (size_t)sz;
+    return buf;
+}
 
 static double monotonic_seconds(void) {
     struct timespec ts;
@@ -433,4 +466,103 @@ Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeTranscribeFile(
     }
     free(sb.data);
     return result;
+}
+
+/* ==================== Spoken Language ID (tinylid) ==================== */
+
+JNIEXPORT jlong JNICALL
+Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeLidLoad(
+        JNIEnv *env,
+        jobject thiz,
+        jstring model_path,
+        jstring vad_path,
+        jint threads) {
+    (void)thiz;
+    if (model_path == NULL) return 0L;
+    const char *c_model = (*env)->GetStringUTFChars(env, model_path, NULL);
+    if (c_model == NULL) return 0L;
+
+    size_t model_len = 0;
+    uint8_t *model_bytes = read_entire_file(c_model, &model_len);
+    (*env)->ReleaseStringUTFChars(env, model_path, c_model);
+    if (model_bytes == NULL) {
+        LOGE("nativeLidLoad: failed to read tinylid model");
+        return 0L;
+    }
+
+    TinylidModel *m = tinylid_load(model_bytes, model_len);
+    free(model_bytes);
+    if (m == NULL) {
+        LOGE("tinylid_load failed");
+        return 0L;
+    }
+
+    if (vad_path != NULL) {
+        const char *c_vad = (*env)->GetStringUTFChars(env, vad_path, NULL);
+        if (c_vad != NULL) {
+            size_t vad_len = 0;
+            uint8_t *vad_bytes = read_entire_file(c_vad, &vad_len);
+            (*env)->ReleaseStringUTFChars(env, vad_path, c_vad);
+            if (vad_bytes != NULL) {
+                if (tinylid_set_vad(m, vad_bytes, vad_len) != 0) {
+                    LOGW("tinylid_set_vad failed (continuing without VAD filtering)");
+                }
+                free(vad_bytes);
+            }
+        }
+    }
+
+    uint32_t t = (threads > 0) ? (uint32_t)threads : 1u;
+    tinylid_set_threads(m, t);
+    LOGI("Loaded tinylid (%u languages, %u threads)", tinylid_num_languages(m), t);
+    return (jlong)(intptr_t)m;
+}
+
+JNIEXPORT void JNICALL
+Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeLidFree(
+        JNIEnv *env, jobject thiz, jlong lid_ptr) {
+    (void)env;
+    (void)thiz;
+    if (lid_ptr != 0L) {
+        tinylid_free((TinylidModel *)(intptr_t)lid_ptr);
+    }
+}
+
+JNIEXPORT jstring JNICALL
+Java_helium314_keyboard_voice_engine_TinyAsrNative_nativeLidDetect(
+        JNIEnv *env,
+        jobject thiz,
+        jlong lid_ptr,
+        jfloatArray pcm,
+        jint length,
+        jstring candidates,
+        jfloatArray prob_out) {
+    (void)thiz;
+    if (lid_ptr == 0L || pcm == NULL || length <= 0) return NULL;
+    jsize arr_len = (*env)->GetArrayLength(env, pcm);
+    if (length > arr_len) length = arr_len;
+    if (length <= 0) return NULL;
+
+    float *buf = (float *)malloc((size_t)length * sizeof(float));
+    if (buf == NULL) return NULL;
+    (*env)->GetFloatArrayRegion(env, pcm, 0, length, buf);
+
+    const char *c_cand = (candidates != NULL) ? (*env)->GetStringUTFChars(env, candidates, NULL) : NULL;
+    char lang_out[64];
+    lang_out[0] = '\0';
+    float p = 0.0f;
+    TinylidModel *m = (TinylidModel *)(intptr_t)lid_ptr;
+    int32_t rc = tinylid_detect(m, buf, (size_t)length, c_cand, lang_out, sizeof(lang_out), &p);
+    if (c_cand != NULL) (*env)->ReleaseStringUTFChars(env, candidates, c_cand);
+    free(buf);
+
+    if (prob_out != NULL && (*env)->GetArrayLength(env, prob_out) >= 1) {
+        jfloat jp = (jfloat)p;
+        (*env)->SetFloatArrayRegion(env, prob_out, 0, 1, &jp);
+    }
+
+    if (rc != 1 || lang_out[0] == '\0') {
+        return NULL;
+    }
+    return (*env)->NewStringUTF(env, lang_out);
 }

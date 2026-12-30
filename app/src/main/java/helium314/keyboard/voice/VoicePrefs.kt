@@ -13,6 +13,7 @@ object VoicePrefs {
     const val PREF_VOICE_BUILTIN_ENABLED = "voice_builtin_enabled"
     const val PREF_VOICE_USE_EXTERNAL_IME = "voice_use_external_ime"
     const val PREF_VOICE_LANGUAGE = "voice_language"
+    const val PREF_VOICE_AUTO_DETECT_LANGUAGE = "voice_auto_detect_language"
     const val PREF_VOICE_AUTO_STOP_ON_PAUSE = "voice_auto_stop_on_pause"
     const val PREF_VOICE_ENABLE_TINYPAR = "voice_enable_tinypar"
     const val PREF_VOICE_HIGH_ACCURACY_BEAM = "voice_high_accuracy_beam"
@@ -25,6 +26,7 @@ object VoicePrefs {
     const val DEFAULT_VOICE_BUILTIN_ENABLED = true
     const val DEFAULT_VOICE_USE_EXTERNAL_IME = false
     const val DEFAULT_VOICE_LANGUAGE = "en"
+    const val DEFAULT_VOICE_AUTO_DETECT_LANGUAGE = true
     const val DEFAULT_VOICE_AUTO_STOP_ON_PAUSE = true
     const val DEFAULT_VOICE_ENABLE_TINYPAR = true
     const val DEFAULT_VOICE_HIGH_ACCURACY_BEAM = true
@@ -52,6 +54,9 @@ object VoicePrefs {
     fun setLanguage(prefs: SharedPreferences, lang: String) {
         prefs.edit { putString(PREF_VOICE_LANGUAGE, lang.trim()) }
     }
+
+    fun isAutoDetectLanguage(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(PREF_VOICE_AUTO_DETECT_LANGUAGE, DEFAULT_VOICE_AUTO_DETECT_LANGUAGE)
 
     fun isAutoStopOnPause(prefs: SharedPreferences): Boolean =
         prefs.getBoolean(PREF_VOICE_AUTO_STOP_ON_PAUSE, DEFAULT_VOICE_AUTO_STOP_ON_PAUSE)

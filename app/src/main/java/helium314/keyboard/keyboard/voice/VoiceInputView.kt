@@ -253,8 +253,18 @@ class VoiceInputView @JvmOverloads constructor(
         updateMicButtonAppearance(isListening = true)
 
         val engine = TinyAsrEngine.getInstance(context)
-        val requestedLang = VoicePrefs.getLanguage(context.prefs())
-        val autoStop = VoicePrefs.isAutoStopOnPause(context.prefs())
+        val prefs = context.prefs()
+        val requestedLang = VoicePrefs.getLanguage(prefs)
+        val autoStop = VoicePrefs.isAutoStopOnPause(prefs)
+        val autoDetect = VoicePrefs.isAutoDetectLanguage(prefs)
+        val candidateLangs = if (autoDetect) engine.modelManager.listInstalledLanguages() else emptyList()
+        val canAutoDetect = autoDetect && candidateLangs.size > 1
+        // Matches upstream TinyASR web demo: check at 1s, 2s, 5s, 10s, 20s with decreasing thresholds
+        val lidSchedule = listOf(16_000 to 0.85f, 32_000 to 0.75f, 80_000 to 0.60f, 160_000 to 0.60f, 320_000 to 0.60f)
+        val maxLidSamples = 480_000 // 30s at 16 kHz
+        val bufferedChunks = ArrayList<FloatArray>()
+        var totalSamples = 0
+        var nextLidIndex = 0
 
         workerExecutor.execute {
             val sessionResult = engine.startSession(requestedLang)
@@ -282,8 +292,39 @@ class VoiceInputView @JvmOverloads constructor(
                     val progress = (rms * 350f).toInt().coerceIn(0, 100)
                     mainHandler.post { levelBar.progress = progress }
 
+                    if (canAutoDetect && totalSamples < maxLidSamples) {
+                        val copy = pcm.copyOf(count)
+                        bufferedChunks.add(copy)
+                        totalSamples += count
+                    }
+
                     val rawJson = engine.pushAudio(pcm, 0, count)
                     accumulator.applyRaw(rawJson)
+
+                    if (canAutoDetect && nextLidIndex < lidSchedule.size && totalSamples >= lidSchedule[nextLidIndex].first) {
+                        val threshold = lidSchedule[nextLidIndex].second
+                        nextLidIndex++
+                        val flat = FloatArray(totalSamples)
+                        var pos = 0
+                        for (c in bufferedChunks) {
+                            System.arraycopy(c, 0, flat, pos, c.size)
+                            pos += c.size
+                        }
+                        val detected = engine.detectLanguage(flat, candidateLangs)
+                        if (detected != null && detected.second >= threshold &&
+                            !detected.first.equals(activeLang, ignoreCase = true)
+                        ) {
+                            val replayResult = engine.replaySession(detected.first, bufferedChunks)
+                            if (replayResult.isSuccess) {
+                                val (resolvedLang, replayedEvents) = replayResult.getOrThrow()
+                                activeLang = resolvedLang
+                                accumulator.reset()
+                                for (ev in replayedEvents) accumulator.applyRaw(ev)
+                                mainHandler.post { updateLangChip() }
+                            }
+                        }
+                    }
+
                     val (committed, partial) = accumulator.fullPreview()
                     mainHandler.post {
                         if (sessionActive.get()) {
