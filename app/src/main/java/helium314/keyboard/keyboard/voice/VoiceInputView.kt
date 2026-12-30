@@ -20,6 +20,8 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -75,6 +77,7 @@ class VoiceInputView @JvmOverloads constructor(
     private val sessionActive = AtomicBoolean(false)
     private val finishing = AtomicBoolean(false)
 
+    private lateinit var contentContainer: LinearLayout
     private lateinit var btnKeyboard: TextView
     private lateinit var langChip: TextView
     private lateinit var statusText: TextView
@@ -100,6 +103,7 @@ class VoiceInputView @JvmOverloads constructor(
     private fun ensureViews() {
         if (initialized) return
         initialized = true
+        contentContainer = findViewById(R.id.voice_content_container)
         btnKeyboard = findViewById(R.id.voice_btn_keyboard)
         langChip = findViewById(R.id.voice_lang_chip)
         statusText = findViewById(R.id.voice_status_text)
@@ -157,18 +161,47 @@ class VoiceInputView @JvmOverloads constructor(
         }
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ViewCompat.requestApplyInsets(this)
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        ensureViews()
         val values = Settings.getValues()
-        val width = ResourceUtils.getKeyboardWidth(context, values) + paddingLeft + paddingRight
-        val height = ResourceUtils.getSecondaryKeyboardHeight(context.resources, values) + paddingTop + paddingBottom
+        val baseHeight = ResourceUtils.getSecondaryKeyboardHeight(context.resources, values)
+        val navInset = ViewCompat.getRootWindowInsets(this)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        val configBottom = (context.resources.getFraction(
+            R.fraction.config_keyboard_bottom_padding_holo,
+            baseHeight,
+            baseHeight,
+        ) * values.mBottomPaddingScale).toInt()
+        val hPad = dpToPx(10)
+        val tPad = dpToPx(8)
+        val bPad = maxOf(dpToPx(12), configBottom, navInset)
+        if (contentContainer.paddingLeft != hPad ||
+            contentContainer.paddingTop != tPad ||
+            contentContainer.paddingRight != hPad ||
+            contentContainer.paddingBottom != bPad
+        ) {
+            contentContainer.setPadding(hPad, tPad, hPad, bPad)
+        }
+        val width = ResourceUtils.getKeyboardWidth(context, values)
+        val height = baseHeight + navInset
         super.onMeasure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
         )
     }
 
+    private fun dpToPx(dp: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp.toFloat(), resources.displayMetrics).toInt()
+
     fun startVoicePanel(autoStart: Boolean = true) {
         ensureViews()
+        ViewCompat.requestApplyInsets(this)
+        requestLayout()
         applyThemeColors()
         langPickerScroll.isVisible = false
         captionScroll.isVisible = true
