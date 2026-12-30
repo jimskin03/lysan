@@ -54,12 +54,10 @@ fun AboutScreen(
     val items = listOf(
         SettingsWithoutKey.APP,
         SettingsWithoutKey.VERSION,
-        SettingsWithoutKey.LICENSE,
         SettingsWithoutKey.HIDDEN_FEATURES,
-        SettingsWithoutKey.GITHUB_WIKI,
-        SettingsWithoutKey.COMMUNITY_LINKS,
+        "lysan_site",
+        "lysan_cryptgreg",
         SettingsWithoutKey.GITHUB,
-        SettingsWithoutKey.SAVE_LOG,
     )
     SearchSettingsScreen(
         onClickBack = onClickBack,
@@ -95,20 +93,6 @@ fun createAboutSettings(context: Context) = listOf(
             icon = R.drawable.ic_settings_about_version
         )
     },
-    Setting(context, SettingsWithoutKey.LICENSE, R.string.license, R.string.gnu_gpl) {
-        val ctx = LocalContext.current
-        Preference(
-            name = it.title,
-            description = it.description,
-            onClick = {
-                val intent = Intent()
-                intent.data = Links.LICENSE.toUri()
-                intent.action = Intent.ACTION_VIEW
-                ctx.startActivity(intent)
-            },
-            icon = R.drawable.ic_settings_about_license
-        )
-    },
     Setting(context, SettingsWithoutKey.HIDDEN_FEATURES, R.string.hidden_features_title, R.string.hidden_features_summary) {
         val ctx = LocalContext.current
         Preference(
@@ -133,79 +117,36 @@ fun createAboutSettings(context: Context) = listOf(
             icon = R.drawable.ic_settings_about_hidden_features
         )
     },
-    Setting(context, SettingsWithoutKey.GITHUB_WIKI, R.string.about_wiki_link, R.string.about_wiki_link_description) {
+    Setting(context, "lysan_site", R.string.about_lysan_site, R.string.about_lysan_site_summary) {
         val ctx = LocalContext.current
         Preference(
             name = it.title,
             description = it.description,
             onClick = {
-                val intent = Intent()
-                intent.data = Links.WIKI_URL.toUri()
-                intent.action = Intent.ACTION_VIEW
+                val intent = Intent(Intent.ACTION_VIEW, "https://jimskin03.github.io/lysan/".toUri())
                 ctx.startActivity(intent)
             },
             icon = R.drawable.ic_settings_about_wiki
         )
     },
-    Setting(context, SettingsWithoutKey.COMMUNITY_LINKS, R.string.about_community_links, R.string.about_community_links_description) {
-        val ctx = LocalContext.current
+    Setting(context, "lysan_cryptgreg", R.string.about_cryptgreg, R.string.about_cryptgreg_summary) {
         Preference(
             name = it.title,
             description = it.description,
-            onClick = {
-                val intent = Intent()
-                intent.data = Links.COMMUNITY_LINKS.toUri()
-                intent.action = Intent.ACTION_VIEW
-                ctx.startActivity(intent)
-            },
+            onClick = { },
             icon = R.drawable.ic_settings_about_community
         )
-     },
-    Setting(context, SettingsWithoutKey.GITHUB, R.string.about_github_link) {
+    },
+    Setting(context, SettingsWithoutKey.GITHUB, R.string.about_github, R.string.about_github_summary) {
         val ctx = LocalContext.current
         Preference(
             name = it.title,
             description = it.description,
             onClick = {
-                val intent = Intent()
-                intent.data = Links.GITHUB.toUri()
-                intent.action = Intent.ACTION_VIEW
+                val intent = Intent(Intent.ACTION_VIEW, "https://github.com/jimskin03/lysan".toUri())
                 ctx.startActivity(intent)
             },
             icon = R.drawable.ic_settings_about_github
-        )
-    },
-    Setting(context, SettingsWithoutKey.SAVE_LOG, R.string.save_log) { setting ->
-        val ctx = LocalContext.current
-        val scope = rememberCoroutineScope()
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-            val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-            scope.launch(Dispatchers.IO) {
-                ctx.getActivity()?.contentResolver?.openOutputStream(uri)?.use { os ->
-                    os.writer().use { writer ->
-                        val logcat = Runtime.getRuntime().exec("logcat -d -b all *:W").inputStream.use { it.reader().readText() }
-                        val internal = Log.getLog().joinToString("\n")
-                        writer.write(logcat + "\n\n" + internal)
-                    }
-                }
-            }
-        }
-        Preference(
-            name = setting.title,
-            description = setting.description,
-            onClick = {
-                val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Calendar.getInstance().time)
-                val intent = IntentUtils.getResolvableTypeIntent(ctx, "text/plain")
-                    .setAction(Intent.ACTION_CREATE_DOCUMENT)
-                    .putExtra(
-                        Intent.EXTRA_TITLE,
-                        ctx.getString(R.string.english_ime_name)
-                            .replace(" ", "_") + "_log_$date.txt"
-                    )
-                launcher.launch(intent)
-            },
-            icon = R.drawable.ic_settings_about_log
         )
     },
 )

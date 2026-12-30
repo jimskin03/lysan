@@ -47,6 +47,12 @@
     <string name="voice_auto_return_to_keyboard_summary">Switch back to letter keys automatically after finishing a sentence</string>
     <string name="voice_only_mode">Voice-only mode (start in voice)</string>
     <string name="voice_only_mode_summary">Open the voice panel by default instead of the keyboard (passwords still open the keyboard)</string>
+    <string name="about_lysan_site">Lysan site</string>
+    <string name="about_lysan_site_summary">https://jimskin03.github.io/lysan/</string>
+    <string name="about_cryptgreg">cryptgreg</string>
+    <string name="about_cryptgreg_summary">Lysan project</string>
+    <string name="about_github">GitHub</string>
+    <string name="about_github_summary">https://github.com/jimskin03/lysan</string>
     <string name="voice_commands_enabled">Voice editing commands</string>
     <string name="voice_commands_enabled_summary">Enable spoken commands like \"new line\", \"delete that\", \"select all\", and \"paste\"</string>
     <string name="voice_rewrites_summary">Kõnele-compatible TSV replacement and regex rules</string>
