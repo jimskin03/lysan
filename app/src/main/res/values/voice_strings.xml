@@ -45,6 +45,8 @@
     <string name="voice_pin_big_cores_summary">Keep TinyASR inference threads on performance cores for faster transcription</string>
     <string name="voice_auto_return_to_keyboard">Return to keyboard after dictation</string>
     <string name="voice_auto_return_to_keyboard_summary">Switch back to letter keys automatically after finishing a sentence</string>
+    <string name="voice_only_mode">Voice-only mode (start in voice)</string>
+    <string name="voice_only_mode_summary">Open the voice panel by default instead of the keyboard (passwords still open the keyboard)</string>
     <string name="voice_commands_enabled">Voice editing commands</string>
     <string name="voice_commands_enabled_summary">Enable spoken commands like \"new line\", \"delete that\", \"select all\", and \"paste\"</string>
     <string name="voice_rewrites_summary">Kõnele-compatible TSV replacement and regex rules</string>

@@ -104,6 +104,8 @@ object FloatingKeyboardUtils {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
                     startY = event.rawY
+                    positionX = lp.leftMargin.toFloat()
+                    positionY = lp.topMargin.toFloat()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -114,8 +116,10 @@ object FloatingKeyboardUtils {
                     val sv = Settings.getValues()
                     val availableWidth = windowFrame.right - windowFrame.left
                     val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
-                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - actualFloatingHeight)
+                    val maxX = (availableWidth - sv.mFloatingWidth).toFloat().coerceAtLeast(0f)
+                    val maxY = (availableHeight - extraHeight - actualFloatingHeight).coerceAtLeast(0f)
+                    positionX = (positionX + dx).coerceIn(0f, maxX)
+                    positionY = (positionY + dy).coerceIn(0f, maxY)
                     lp.leftMargin = positionX.toInt()
                     lp.topMargin = positionY.toInt()
                     savePosition(context, lp.leftMargin, lp.topMargin)
@@ -152,13 +156,18 @@ object FloatingKeyboardUtils {
                     val minWidth = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2)
                         .toInt().coerceAtLeast(200)
                     val minHeight = (minWidth * 0.75).toInt()
-                    // avoid setting window outside windowFrame, view behaves strange otherwise
+                    // allow growing even when pinned to the right/bottom edge by shifting the window inward
                     val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
                         .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(availableWidth - lp.leftMargin)
                     val newHeight = (actualFloatingHeight + dy / scale).toInt()
                         .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(availableHeight - extraHeight.toInt() - lp.topMargin)
+                    val newX = lp.leftMargin.coerceIn(0, (availableWidth - newWidth).coerceAtLeast(0))
+                    val newY = lp.topMargin.coerceIn(0, (availableHeight - extraHeight.toInt() - newHeight).coerceAtLeast(0))
+                    if (newX != lp.leftMargin || newY != lp.topMargin) {
+                        lp.leftMargin = newX
+                        lp.topMargin = newY
+                        savePosition(context, newX, newY)
+                    }
                     setFloatingSize(context, newWidth, newHeight)
                     KeyboardSwitcher.getInstance().reloadKeyboard()
                     // updating window is done in updateFloating, called by reloadKeyboard

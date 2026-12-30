@@ -11,6 +11,7 @@ import helium314.keyboard.latin.utils.prefs
  */
 object VoicePrefs {
     const val PREF_VOICE_BUILTIN_ENABLED = "voice_builtin_enabled"
+    const val PREF_VOICE_ONLY_MODE = "voice_only_mode"
     const val PREF_VOICE_USE_EXTERNAL_IME = "voice_use_external_ime"
     const val PREF_VOICE_LANGUAGE = "voice_language"
     const val PREF_VOICE_AUTO_DETECT_LANGUAGE = "voice_auto_detect_language"
@@ -24,6 +25,7 @@ object VoicePrefs {
     const val PREF_VOICE_SETUP_MIC_SKIPPED = "voice_setup_mic_skipped"
 
     const val DEFAULT_VOICE_BUILTIN_ENABLED = true
+    const val DEFAULT_VOICE_ONLY_MODE = false
     const val DEFAULT_VOICE_USE_EXTERNAL_IME = false
     const val DEFAULT_VOICE_LANGUAGE = "en"
     const val DEFAULT_VOICE_AUTO_DETECT_LANGUAGE = true
@@ -46,6 +48,11 @@ object VoicePrefs {
             !prefs.getBoolean(PREF_VOICE_USE_EXTERNAL_IME, DEFAULT_VOICE_USE_EXTERNAL_IME)
 
     fun isBuiltinEnabled(context: Context): Boolean = isBuiltinEnabled(context.prefs())
+
+    fun isVoiceOnlyMode(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(PREF_VOICE_ONLY_MODE, DEFAULT_VOICE_ONLY_MODE)
+
+    fun isVoiceOnlyMode(context: Context): Boolean = isVoiceOnlyMode(context.prefs())
 
     fun getLanguage(prefs: SharedPreferences): String =
         prefs.getString(PREF_VOICE_LANGUAGE, DEFAULT_VOICE_LANGUAGE)?.takeIf { it.isNotBlank() }

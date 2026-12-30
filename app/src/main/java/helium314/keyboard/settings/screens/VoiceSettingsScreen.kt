@@ -81,6 +81,7 @@ fun VoiceSettingsScreen(
     var importing by remember { mutableStateOf(false) }
 
     var builtinEnabled by remember { mutableStateOf(prefs.getBoolean(VoicePrefs.PREF_VOICE_BUILTIN_ENABLED, VoicePrefs.DEFAULT_VOICE_BUILTIN_ENABLED)) }
+    var voiceOnlyMode by remember { mutableStateOf(VoicePrefs.isVoiceOnlyMode(prefs)) }
     var autoStop by remember { mutableStateOf(VoicePrefs.isAutoStopOnPause(prefs)) }
     var autoDetectLang by remember { mutableStateOf(VoicePrefs.isAutoDetectLanguage(prefs)) }
     var enableTinypar by remember { mutableStateOf(VoicePrefs.isTinyparEnabled(prefs)) }
@@ -172,6 +173,15 @@ fun VoiceSettingsScreen(
                     onCheckedChange = {
                         builtinEnabled = it
                         prefs.edit { putBoolean(VoicePrefs.PREF_VOICE_BUILTIN_ENABLED, it) }
+                    },
+                )
+                VoiceSwitchRow(
+                    title = stringResource(R.string.voice_only_mode),
+                    summary = stringResource(R.string.voice_only_mode_summary),
+                    checked = voiceOnlyMode,
+                    onCheckedChange = {
+                        voiceOnlyMode = it
+                        prefs.edit { putBoolean(VoicePrefs.PREF_VOICE_ONLY_MODE, it) }
                     },
                 )
                 VoiceSwitchRow(

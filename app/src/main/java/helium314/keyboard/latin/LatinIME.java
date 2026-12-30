@@ -913,6 +913,12 @@ public class LatinIME extends InputMethodService implements
 
         mainKeyboardView.setMainDictionaryAvailability(mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());
         mainKeyboardView.setKeyPreviewPopupEnabled(currentSettingsValues.mKeyPreviewPopupOn);
+        if (!isImeSuppressedByHardwareKeyboard()
+                && !currentSettingsValues.mInputAttributes.mIsPasswordField
+                && VoicePrefs.INSTANCE.isBuiltinEnabled(this)
+                && VoicePrefs.INSTANCE.isVoiceOnlyMode(this)) {
+            mKeyboardSwitcher.setVoiceKeyboard();
+        }
         mainKeyboardView.setSlidingKeyInputPreviewEnabled(currentSettingsValues.mSlidingKeyInputPreviewEnabled);
         mainKeyboardView.setGestureHandlingEnabledByUser(
                 currentSettingsValues.mGestureInputEnabled,
