@@ -130,10 +130,14 @@ fun createAboutSettings(context: Context) = listOf(
         )
     },
     Setting(context, "lysan_cryptgreg", R.string.about_cryptgreg, R.string.about_cryptgreg_summary) {
+        val ctx = LocalContext.current
         Preference(
             name = it.title,
             description = it.description,
-            onClick = { },
+            onClick = {
+                val intent = Intent(Intent.ACTION_VIEW, "https://cryptgregresearch.org".toUri())
+                ctx.startActivity(intent)
+            },
             icon = R.drawable.ic_settings_about_community
         )
     },
