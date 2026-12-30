@@ -66,11 +66,12 @@ fun AdvancedSettingsScreen(
         if (Settings.readHorizontalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE
             || Settings.readVerticalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.SWITCH_LANGUAGE)
             Settings.PREF_LANGUAGE_SWIPE_DISTANCE else null,
+        Settings.PREF_SPACE_LONG_PRESS_CURSOR,
         if (Settings.readVerticalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.TOUCHPAD_MODE
-            || !prefs.getBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG))
+            || prefs.getBoolean(Settings.PREF_SPACE_LONG_PRESS_CURSOR, Defaults.PREF_SPACE_LONG_PRESS_CURSOR))
             Settings.PREF_TOUCHPAD_SENSITIVITY else null,
         if (Settings.readVerticalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.TOUCHPAD_MODE
-            || !prefs.getBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG))
+            || prefs.getBoolean(Settings.PREF_SPACE_LONG_PRESS_CURSOR, Defaults.PREF_SPACE_LONG_PRESS_CURSOR))
             Settings.PREF_TOUCHPAD_EDGE_SCROLL else null,
         Settings.PREF_DELETE_SWIPE,
         Settings.PREF_SPACE_TO_CHANGE_LANG,
@@ -146,6 +147,12 @@ fun createAdvancedSettings(context: Context) = listOf(
             range = 2f..18f,
             description = { it.toString() }
         )
+    },
+    Setting(context, Settings.PREF_SPACE_LONG_PRESS_CURSOR,
+        R.string.space_long_press_cursor,
+        R.string.space_long_press_cursor_summary)
+    {
+        SwitchPreference(it, Defaults.PREF_SPACE_LONG_PRESS_CURSOR)
     },
     Setting(context, Settings.PREF_TOUCHPAD_SENSITIVITY, R.string.touchpad_sensitivity) {
         SliderPreference(

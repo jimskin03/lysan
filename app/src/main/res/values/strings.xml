@@ -936,6 +936,10 @@ New dictionary:
     <string name="space_swipe_hide_keyboard_entry">Hide keyboard</string>
     <!-- Option to use touchpad when swiping the spacebar -->
     <string name="space_swipe_touchpad_mode_entry">Touchpad mode</string>
+    <!-- Option to enable press-and-hold spacebar 2D cursor control -->
+    <string name="space_long_press_cursor">Hold spacebar for cursor control</string>
+    <!-- Description for press-and-hold spacebar 2D cursor control -->
+    <string name="space_long_press_cursor_summary">Press and hold the spacebar, then slide up, down, left, or right to move the cursor</string>
     <!-- Option to adjust spacebar-touchpad sensitivity -->
     <string name="touchpad_sensitivity">Touchpad sensitivity</string>
     <!-- Option to enable or disable automatic scrolling when the cursor reaches the keyboard edges -->

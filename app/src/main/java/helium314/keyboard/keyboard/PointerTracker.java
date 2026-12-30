@@ -1175,7 +1175,7 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
             sListener.onReleaseKey(popupKeyCode, false);
             return;
         }
-        if (code == Constants.CODE_SPACE && key.getPopupKeys() == null && !Settings.getValues().mSpaceForLangChange) {
+        if (code == Constants.CODE_SPACE && key.getPopupKeys() == null && Settings.getValues().mSpaceLongPressCursor) {
             mTouchpadHandler.activateImmediately(mLastX, mLastY, sListener);
             mKeySwipeAllowed = true;
             sInKeySwipe = true;

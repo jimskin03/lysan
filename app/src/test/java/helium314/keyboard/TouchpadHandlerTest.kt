@@ -6,6 +6,7 @@ import helium314.keyboard.keyboard.TouchpadHandler
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.InputAttributes
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,5 +106,20 @@ class TouchpadHandlerTest {
         assertEquals(listOf(KeyCode.ARROW_RIGHT), listener.codes)
 
         handler.disableTouchpadMode()
+    }
+
+    @Test
+    fun spaceLongPressCursorPreferenceDefaultsTrueAndToggles() {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = context.prefs()
+        assertTrue(Settings.getValues().mSpaceLongPressCursor)
+
+        prefs.edit().putBoolean(Settings.PREF_SPACE_LONG_PRESS_CURSOR, false).commit()
+        Settings.getInstance().loadSettings(context, java.util.Locale.ENGLISH, InputAttributes(null, false, context.packageName))
+        assertFalse(Settings.getValues().mSpaceLongPressCursor)
+
+        prefs.edit().putBoolean(Settings.PREF_SPACE_LONG_PRESS_CURSOR, true).commit()
+        Settings.getInstance().loadSettings(context, java.util.Locale.ENGLISH, InputAttributes(null, false, context.packageName))
+        assertTrue(Settings.getValues().mSpaceLongPressCursor)
     }
 }
