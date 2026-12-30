@@ -1,2 +1,3 @@
+rootProject.name = 'Lysan'
 include ':app'
 include ':tools:make-emoji-keys'

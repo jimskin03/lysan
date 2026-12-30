@@ -96,6 +96,6 @@ jobs:
             - **Zero `INTERNET` permission** — audio never leaves your device
             - **Bundled pack:** English, Russian, Ukrainian (`en-ru-uk.tzf.gz`) + Silero VAD + `tinypar`
             - **Schedule:** rebuilt automatically every night at 02:00 UTC and on every push to `main`
-            - **Docs & Language Packs:** https://jimskin03.github.io/tinyasr-keyboard/
+            - **Docs & Language Packs:** https://jimskin03.github.io/lysan/
             - **Commit:** `${{ github.sha }}`
           files: dist/*

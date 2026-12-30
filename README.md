@@ -7,14 +7,14 @@
 **Open-source Android keyboard with 100% offline voice typing built in.**  
 Combining **[HeliBoard](https://github.com/Helium314/HeliBoard)** + **[TinyASR](https://github.com/dkaraush/tinyasr)** + **[Kõnele](https://github.com/Kaljurand/K6nele)** in one app.
 
-[![Nightly APK Build](https://github.com/jimskin03/tinyasr-keyboard/actions/workflows/nightly.yml/badge.svg)](https://github.com/jimskin03/tinyasr-keyboard/actions/workflows/nightly.yml)
-[![Deploy GitHub Pages](https://github.com/jimskin03/tinyasr-keyboard/actions/workflows/pages.yml/badge.svg)](https://jimskin03.github.io/tinyasr-keyboard/)
+[![Nightly APK Build](https://github.com/jimskin03/lysan/actions/workflows/nightly.yml/badge.svg)](https://github.com/jimskin03/lysan/actions/workflows/nightly.yml)
+[![Deploy GitHub Pages](https://github.com/jimskin03/lysan/actions/workflows/pages.yml/badge.svg)](https://jimskin03.github.io/lysan/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSES/GPL-3.0.txt)
 [![INTERNET Permission: None](https://img.shields.io/badge/INTERNET%20permission-none-10b981.svg)](app/src/main/AndroidManifest.xml)
-[![Platform: Android arm64-v8a](https://img.shields.io/badge/Android-5.0%2B%20(arm64--v8a)-4f9cf9.svg)](https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly)
+[![Platform: Android arm64-v8a](https://img.shields.io/badge/Android-5.0%2B%20(arm64--v8a)-4f9cf9.svg)](https://github.com/jimskin03/lysan/releases/tag/nightly)
 
-**[⬇ Download Latest Nightly APK](https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly)** &nbsp;·&nbsp;
-**[🌐 Website & Docs](https://jimskin03.github.io/tinyasr-keyboard/)** &nbsp;·&nbsp;
+**[⬇ Download Latest Nightly APK](https://github.com/jimskin03/lysan/releases/tag/nightly)** &nbsp;·&nbsp;
+**[🌐 Website & Docs](https://jimskin03.github.io/lysan/)** &nbsp;·&nbsp;
 **[🌍 Language Packs](docs/LANGUAGE_PACKS.md)** &nbsp;·&nbsp;
 **[🎙 Voice Commands](docs/VOICE_COMMANDS.md)**
 
@@ -22,7 +22,7 @@ Combining **[HeliBoard](https://github.com/Helium314/HeliBoard)** + **[TinyASR](
 
 ---
 
-> **Download:** Every push to `main` and a **nightly scheduled job (02:00 UTC)** automatically builds signed `arm64-v8a` Release and Debug APKs plus `SHA256SUMS.txt` and publishes them to the **[`nightly` pre-release](https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly)**.
+> **Download:** Every push to `main` and a **nightly scheduled job (02:00 UTC)** automatically builds signed `arm64-v8a` Release and Debug APKs plus `SHA256SUMS.txt` and publishes them to the **[`nightly` pre-release](https://github.com/jimskin03/lysan/releases/tag/nightly)**.
 
 ## Screenshots
 
@@ -47,7 +47,7 @@ Combining **[HeliBoard](https://github.com/Helium314/HeliBoard)** + **[TinyASR](
 
 ## Quick Start
 
-1. Download `Lysan_0.1.0-release.apk` from the **[`nightly` release](https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly)** (verify against `SHA256SUMS.txt` if desired).
+1. Download `Lysan_0.1.0-release.apk` from the **[`nightly` release](https://github.com/jimskin03/lysan/releases/tag/nightly)** (verify against `SHA256SUMS.txt` if desired).
 2. Install the APK and open **Lysan**.
 3. Follow the Welcome Wizard to **enable Lysan**, **select it as your keyboard**, and **grant Microphone permission** (or tap Skip if you only want typing).
 4. Tap the pinned **Mic** button on the suggestion/toolbar strip to dictate offline in any app. **Long-press** the Mic button to cycle or pick languages.
@@ -75,7 +75,7 @@ See **[docs/VOICE_COMMANDS.md](docs/VOICE_COMMANDS.md)** for custom `.tsv` liter
 
 Lysan ships with **English, Russian, and Ukrainian** bundled. All **38 official TinyASR packs** (including **Malay `ms` & Indonesian `id`** in `id-ms.tzf.gz`, Chinese, Cantonese, Japanese, Korean, Spanish, French, German, Arabic, Hindi, Vietnamese, Thai, and more) can be opened in your browser from **Settings → Voice typing** and imported via the file picker or by tapping the `.tzf.gz` file directly — verified by SHA-256 and `TZF` magic header before loading.
 
-Browse the full catalog in **[docs/LANGUAGE_PACKS.md](docs/LANGUAGE_PACKS.md)** or search interactively on **[GitHub Pages](https://jimskin03.github.io/tinyasr-keyboard/#languages)**.
+Browse the full catalog in **[docs/LANGUAGE_PACKS.md](docs/LANGUAGE_PACKS.md)** or search interactively on **[GitHub Pages](https://jimskin03.github.io/lysan/#languages)**.
 
 ## Documentation
 

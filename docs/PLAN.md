@@ -1,4 +1,4 @@
-# Plan: TinyASR Keyboard
+# Plan: Lysan
 
 ## Goal
 

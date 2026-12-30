@@ -4,7 +4,7 @@ This guide walks through installing **Lysan** (`org.lysan.keyboard`), granting m
 
 ## 1. Download & Verify the APK
 
-1. Open the **[Nightly Releases page](https://github.com/jimskin03/tinyasr-keyboard/releases/tag/nightly)**.
+1. Open the **[Nightly Releases page](https://github.com/jimskin03/lysan/releases/tag/nightly)**.
 2. Download `Lysan_0.1.0-release.apk` (recommended for daily use) and optionally `SHA256SUMS.txt`.
 3. Optionally verify integrity:
    ```bash
